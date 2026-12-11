@@ -1,0 +1,13 @@
+import {test,expect} from '@playwright/test';
+test('health, invalid input and missing credentials are explicit',async({request})=>{const health=await request.get('/api/health');expect(await health.json()).toEqual({status:'ok',app:'insightagent-v2'});expect((await request.post('/api/generate',{data:{messages:[]}})).status()).toBe(400);expect((await request.post('/api/generate',{data:'invalid',headers:{'Content-Type':'application/json'}})).status()).toBe(400);const missing=await request.post('/api/generate',{data:{messages:[{id:'test',role:'user',parts:[{type:'text',text:'Hello'}]}]}});expect(missing.status()).toBe(503);expect((await missing.json()).error).toContain('Model is not configured');});
+test('upstream chat is usable on desktop and mobile',async({page})=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await expect(page.locator('textarea')).toBeVisible();await page.locator('textarea').fill('Phase 01 smoke test');await expect(page.locator('textarea')).toHaveValue('Phase 01 smoke test');await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);});
+
+test('renders a streamed catalog fixture and handles a local action without a model',async({page})=>{
+ const spec={root:'button',state:{confirmed:false},elements:{button:{type:'Button',props:{label:{$cond:{$state:'/confirmed',eq:true},$then:'Confirmed',$else:'Confirm fixture'},variant:'default',size:'default',disabled:false},children:[],on:{press:{action:'setState',params:{statePath:'/confirmed',value:true}}}}}};
+ const events=[{type:'start',messageId:'offline-fixture'},{type:'data-spec',data:{type:'flat',spec}},{type:'finish'}];
+ await page.route('**/api/generate',route=>route.fulfill({status:200,headers:{'Content-Type':'text/event-stream','x-vercel-ai-ui-message-stream':'v1'},body:events.map(event=>'data: '+JSON.stringify(event)+'\n\n').join('')+'data: [DONE]\n\n'}));
+ await page.goto('/');await page.locator('textarea').fill('Render offline test fixture');await page.locator('textarea').press('Enter');
+ await page.getByRole('button',{name:'Confirm fixture',exact:true}).click();await expect(page.getByRole('button',{name:'Confirmed',exact:true})).toBeVisible();
+});
+
+test('theme toggle works after hydration',async({page})=>{await page.goto('/');const toggle=page.getByRole('button',{name:'Toggle theme'});await toggle.click();await expect(page.locator('html')).toHaveClass(/dark/);await toggle.click();await expect(page.locator('html')).not.toHaveClass(/dark/);});

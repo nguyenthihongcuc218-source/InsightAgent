@@ -1,0 +1,19 @@
+# InsightAgent 产品方向
+
+依据用户提供的 PRD V2.0。产品面向 AI 产品经理、产品经理和独立开发者，从 GitHub 公开反馈中识别共性问题与产品机会，输出可交互、可追溯、可审核的洞察报告。
+
+## MVP 闭环
+
+自然语言目标与仓库地址 → 只读获取 Issues、评论、标签和时间 → Feedback Analysis Skill 清洗与分类 → Opportunity Analysis Skill 识别机会 → Report Generation Skill 输出分析结果、证据 ID 和 UI Schema → json-render 渲染 → 人工审核和优先级调整 → 保存及 Markdown 导出。
+
+## 界面与业务边界
+
+正式界面为左侧导航、中间对话和执行过程、右侧动态洞察。当前 Phase 01 只建立可运行的官方 Chat 示例基础，三栏界面安排在 Phase 02。
+
+预期组件包括 MetricCard、BarChart、TrendChart、FeedbackTable、OpportunityCard、PriorityMatrix、EvidenceCard 和 FilterControl。它们是后续业务 Catalog，不将原示例组件视为已完成这些业务能力。
+
+只使用公开数据和只读工具。区分原始事实、模型推断和测试夹具；所有结论应有证据关联。API 密钥仅保存在服务端配置。暂不开发账号权限、复杂多 Agent、独立评测平台、全渠道采集或商业化系统。
+
+## 验收原则
+
+完成真实反馈到审核、保存和导出的业务闭环才算 MVP 完成。Phase 01 的安装、构建和离线测试不替代真实模型和 GitHub 业务验收。模型、Skills、工具和 UI 保持解耦。后续需明确本地持久化与 Vercel 执行环境的兼容方案。

@@ -1,0 +1,2 @@
+import {defineConfig} from '@playwright/test';
+export default defineConfig({testDir:'./tests/e2e',workers:1,use:{baseURL:'http://127.0.0.1:3003',channel:'msedge',colorScheme:'light'},webServer:{command:'pnpm exec next dev --hostname 127.0.0.1 --port 3003',url:'http://127.0.0.1:3003/api/health',timeout:180000,reuseExistingServer:false,env:{LLM_API_KEY:'',NEXT_TELEMETRY_DISABLED:'1'}},timeout:120000});
