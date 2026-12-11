@@ -1,493 +1,54 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
-import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, type UIMessage } from "ai";
-import {
-  SPEC_DATA_PART,
-  SPEC_DATA_PART_TYPE,
-  type SpecDataPart,
-} from "@json-render/core";
-import { useJsonRenderMessage } from "@json-render/react";
-import { ExplorerRenderer } from "@/lib/render/renderer";
+import { useCallback, useState } from "react";
+import { ArrowUpRight, BookOpen, ChevronRight, Clock3, FlaskConical, LayoutDashboard, Menu, Monitor, Plus, Radar, Settings2, ShieldCheck, Sparkles } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronRight,
-  Loader2,
-  Sparkles,
-} from "lucide-react";
-import { Streamdown } from "streamdown";
-import { code } from "@streamdown/code";
+import { Modal } from "@/components/workspace/modal";
+import { ResearchSession } from "@/components/workspace/research-session";
 
-// =============================================================================
-// Types
-// =============================================================================
-
-type AppDataParts = { [SPEC_DATA_PART]: SpecDataPart };
-type AppMessage = UIMessage<unknown, AppDataParts>;
-
-// =============================================================================
-// Transport
-// =============================================================================
-
-const transport = new DefaultChatTransport({ api: "/api/generate" });
-
-// =============================================================================
-// Suggestions (shown in empty state)
-// =============================================================================
-
-const SUGGESTIONS = [
-  {
-    label: "Weather comparison",
-    prompt: "Compare the weather in New York, London, and Tokyo",
-  },
-  {
-    label: "GitHub repo stats",
-    prompt: "Show me stats for the vercel/next.js and vercel/ai GitHub repos",
-  },
-  {
-    label: "Crypto dashboard",
-    prompt: "Build a crypto dashboard for Bitcoin, Ethereum, and Solana",
-  },
-  {
-    label: "Hacker News top stories",
-    prompt: "Show me the top 15 Hacker News stories right now",
-  },
+type Session = { id: string; title: string };
+type Panel = "history" | "skills" | "settings" | null;
+const plannedSkills = [
+  { title: "反馈分析", name: "Feedback Analysis", description: "清洗、分类与归纳用户反馈，识别共性问题。" },
+  { title: "机会识别", name: "Opportunity Analysis", description: "从真实反馈中提取产品机会，辅助优先级判断。" },
+  { title: "报告生成", name: "Report Generation", description: "组织结构化洞察、交互图表与原始证据。" },
 ];
 
-// =============================================================================
-// Tool Call Display
-// =============================================================================
-
-/** Readable labels for tool names: [loading, done] */
-const TOOL_LABELS: Record<string, [string, string]> = {
-  getWeather: ["Getting weather data", "Got weather data"],
-  getGitHubRepo: ["Fetching GitHub repo", "Fetched GitHub repo"],
-  getGitHubPullRequests: ["Fetching pull requests", "Fetched pull requests"],
-  getCryptoPrice: ["Looking up crypto price", "Looked up crypto price"],
-  getCryptoPriceHistory: ["Fetching price history", "Fetched price history"],
-  getHackerNewsTop: ["Loading Hacker News", "Loaded Hacker News"],
-  webSearch: ["Searching the web", "Searched the web"],
-};
-
-function ToolCallDisplay({
-  toolName,
-  state,
-  result,
-}: {
-  toolName: string;
-  state: string;
-  result: unknown;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  const isLoading =
-    state !== "output-available" &&
-    state !== "output-error" &&
-    state !== "output-denied";
-  const labels = TOOL_LABELS[toolName];
-  const label = labels ? (isLoading ? labels[0] : labels[1]) : toolName;
-
-  return (
-    <div className="text-sm group">
-      <button
-        type="button"
-        className="flex items-center gap-1.5"
-        onClick={() => setExpanded((e) => !e)}
-      >
-        <span
-          className={`text-muted-foreground ${isLoading ? "animate-shimmer" : ""}`}
-        >
-          {label}
-        </span>
-        {!isLoading && (
-          <ChevronRight
-            className={`h-3 w-3 text-muted-foreground/0 group-hover:text-muted-foreground transition-all ${expanded ? "rotate-90" : ""}`}
-          />
-        )}
-      </button>
-      {expanded && !isLoading && result != null && (
-        <div className="mt-1 max-h-64 overflow-auto">
-          <pre className="text-xs text-muted-foreground whitespace-pre-wrap break-all">
-            {typeof result === "string"
-              ? result
-              : JSON.stringify(result, null, 2)}
-          </pre>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// =============================================================================
-// Message Bubble
-// =============================================================================
-
-function MessageBubble({
-  message,
-  isLast,
-  isStreaming,
-}: {
-  message: AppMessage;
-  isLast: boolean;
-  isStreaming: boolean;
-}) {
-  const isUser = message.role === "user";
-  const { spec, text, hasSpec } = useJsonRenderMessage(message.parts);
-
-  // Build ordered segments from parts, collapsing adjacent text and adjacent tools.
-  // Spec data parts are tracked so the rendered UI appears inline where the AI
-  // placed it rather than always at the bottom.
-  const segments: Array<
-    | { kind: "text"; text: string }
-    | {
-        kind: "tools";
-        tools: Array<{
-          toolCallId: string;
-          toolName: string;
-          state: string;
-          output?: unknown;
-        }>;
-      }
-    | { kind: "spec" }
-  > = [];
-
-  let specInserted = false;
-
-  for (const part of message.parts) {
-    if (part.type === "text") {
-      if (!part.text.trim()) continue;
-      const last = segments[segments.length - 1];
-      if (last?.kind === "text") {
-        last.text += part.text;
-      } else {
-        segments.push({ kind: "text", text: part.text });
-      }
-    } else if (part.type.startsWith("tool-")) {
-      const tp = part as {
-        type: string;
-        toolCallId: string;
-        state: string;
-        output?: unknown;
-      };
-      const last = segments[segments.length - 1];
-      if (last?.kind === "tools") {
-        last.tools.push({
-          toolCallId: tp.toolCallId,
-          toolName: tp.type.replace(/^tool-/, ""),
-          state: tp.state,
-          output: tp.output,
-        });
-      } else {
-        segments.push({
-          kind: "tools",
-          tools: [
-            {
-              toolCallId: tp.toolCallId,
-              toolName: tp.type.replace(/^tool-/, ""),
-              state: tp.state,
-              output: tp.output,
-            },
-          ],
-        });
-      }
-    } else if (part.type === SPEC_DATA_PART_TYPE && !specInserted) {
-      // First spec data part — mark where the rendered UI should appear
-      segments.push({ kind: "spec" });
-      specInserted = true;
-    }
+export default function WorkspacePage() {
+  const [sessions, setSessions] = useState<Session[]>([{ id: "research-initial", title: "新研究" }]);
+  const [activeId, setActiveId] = useState("research-initial");
+  const [panel, setPanel] = useState<Panel>(null);
+  const [mobileNavigation, setMobileNavigation] = useState(false);
+  const active = sessions.find((session) => session.id === activeId)!;
+  const updateTitle = useCallback((id: string, title: string) => setSessions((items) => items.map((item) => item.id === id ? { ...item, title } : item)), []);
+  function newResearch() {
+    const id = crypto.randomUUID();
+    setSessions((items) => [...items, { id, title: "新研究" }]);
+    setActiveId(id); setPanel(null); setMobileNavigation(false);
   }
+  function chooseSession(id: string) { setActiveId(id); setPanel(null); setMobileNavigation(false); }
+  function openPanel(next: Panel) { setMobileNavigation(false); setPanel(next); }
 
-  const hasAnything = segments.length > 0 || hasSpec;
-  const showLoader =
-    isLast && isStreaming && message.role === "assistant" && !hasAnything;
+  const navigation = <>
+    <a className="brand" href="#workspace" onClick={() => { setPanel(null); setMobileNavigation(false); }}><span className="brand-icon"><Radar size={23} /></span><span>Insight<span className="brand-light">Agent</span><small>PRODUCT INTELLIGENCE</small></span></a>
+    <button className="new-research" onClick={newResearch}><Plus size={17} />新建研究<span>＋</span></button>
+    <div className="nav-section-label">工作空间</div>
+    <nav aria-label="主导航"><button className={!panel ? "nav-item active" : "nav-item"} onClick={() => openPanel(null)}><LayoutDashboard size={17} />研究工作台<span className="nav-active-dot" /></button><button className={panel === "history" ? "nav-item active" : "nav-item"} onClick={() => openPanel("history")}><Clock3 size={17} />会话记录</button><button className={panel === "skills" ? "nav-item active" : "nav-item"} onClick={() => openPanel("skills")}><BookOpen size={17} />专业 Skills<span className="nav-label">预览</span></button></nav>
+    <div className="nav-section-label recent-label">本次会话<span>{sessions.length}</span></div>
+    <div className="session-list">{sessions.map((session) => <button key={session.id} title={session.title} className={session.id === activeId ? "session-item selected" : "session-item"} onClick={() => chooseSession(session.id)}><span className="session-dot" /><span>{session.title}</span></button>)}</div>
+    <div className="sidebar-bottom"><div className="sidebar-note"><FlaskConical size={16} /><strong>让研究有迹可循</strong><p>从公开信息出发，<br />保留每一次探索的过程。</p></div><button className="nav-item" onClick={() => openPanel("settings")}><Settings2 size={17} />工作空间设置</button><div className="local-workspace"><span className="workspace-avatar"><Monitor size={17} /></span><span><strong>本地工作空间</strong><small>仅保留本次打开期间的会话</small></span></div></div>
+  </>;
 
-  if (isUser) {
-    return (
-      <div className="flex justify-end">
-        {text && (
-          <div className="max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap bg-primary text-primary-foreground rounded-tr-md">
-            {text}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  // If there's a spec but no spec segment was inserted (edge case),
-  // append it so it still renders.
-  const specRenderedInline = specInserted;
-  const showSpecAtEnd = hasSpec && !specRenderedInline;
-
-  return (
-    <div className="w-full flex flex-col gap-3">
-      {segments.map((seg, i) => {
-        if (seg.kind === "text") {
-          const isLastSegment = i === segments.length - 1;
-          return (
-            <div
-              key={`text-${i}`}
-              className="text-sm leading-relaxed [&_p+p]:mt-3 [&_ul]:mt-2 [&_ol]:mt-2 [&_pre]:mt-2"
-            >
-              <Streamdown
-                plugins={{ code }}
-                animated={isLast && isStreaming && isLastSegment}
-              >
-                {seg.text}
-              </Streamdown>
-            </div>
-          );
-        }
-        if (seg.kind === "spec") {
-          if (!hasSpec) return null;
-          return (
-            <div key="spec" className="w-full">
-              <ExplorerRenderer spec={spec} loading={isLast && isStreaming} />
-            </div>
-          );
-        }
-        return (
-          <div key={`tools-${i}`} className="flex flex-col gap-1">
-            {seg.tools.map((t) => (
-              <ToolCallDisplay
-                key={t.toolCallId}
-                toolName={t.toolName}
-                state={t.state}
-                result={t.output}
-              />
-            ))}
-          </div>
-        );
-      })}
-
-      {/* Loading indicator */}
-      {showLoader && (
-        <div className="text-sm text-muted-foreground animate-shimmer">
-          Thinking...
-        </div>
-      )}
-
-      {/* Fallback: render spec at end if no inline position was found */}
-      {showSpecAtEnd && (
-        <div className="w-full">
-          <ExplorerRenderer spec={spec} loading={isLast && isStreaming} />
-        </div>
-      )}
+  return <div className="workspace-shell" id="workspace">
+    <a className="skip-link" href="#research-main">跳转到研究工作区</a>
+    <aside className="workspace-sidebar" aria-label="工作空间导航">{navigation}</aside>
+    <div className="workspace-main" id="research-main">
+      <header className="workspace-topbar"><div className="workspace-breadcrumb"><button className="icon-button mobile-menu" aria-label="打开导航" onClick={() => setMobileNavigation(true)}><Menu size={20} /></button><span className="breadcrumb-root">工作空间</span><ChevronRight size={13} /><strong title={active.title}>{active.title}</strong></div><div className="topbar-actions"><span className="readonly-label"><ShieldCheck size={14} />公开数据 · 只读工具</span><ThemeToggle /></div></header>
+      <main className="workspace-sessions">{sessions.map((session) => <ResearchSession key={session.id} id={session.id} active={session.id === activeId} onTitle={updateTitle} />)}</main>
     </div>
-  );
-}
-
-// =============================================================================
-// Page
-// =============================================================================
-
-export default function ChatPage() {
-  const [input, setInput] = useState("");
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = useRef<HTMLElement>(null);
-  const [showScrollButton, setShowScrollButton] = useState(false);
-  const isStickToBottom = useRef(true);
-  const isAutoScrolling = useRef(false);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-
-  const { messages, sendMessage, setMessages, status, error } =
-    useChat<AppMessage>({ transport });
-
-  const isStreaming = status === "streaming" || status === "submitted";
-
-  // Track whether the user has scrolled away from the bottom.
-  // During programmatic scrolling, suppress button updates until we arrive.
-  useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
-    const THRESHOLD = 80;
-    const handleScroll = () => {
-      const { scrollTop, scrollHeight, clientHeight } = container;
-      const atBottom = scrollTop + clientHeight >= scrollHeight - THRESHOLD;
-
-      if (isAutoScrolling.current) {
-        // Wait for the programmatic scroll to reach the bottom before
-        // handing control back to the user-scroll tracker.
-        if (atBottom) {
-          isAutoScrolling.current = false;
-        }
-        return;
-      }
-
-      isStickToBottom.current = atBottom;
-      setShowScrollButton(!atBottom);
-    };
-    container.addEventListener("scroll", handleScroll, { passive: true });
-    return () => container.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  // Auto-scroll to bottom on new messages, unless user scrolled up.
-  // Uses instant scrollTop assignment (no smooth animation) to avoid
-  // an ongoing animation that fights user scroll input.
-  useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container || !isStickToBottom.current) return;
-    isAutoScrolling.current = true;
-    container.scrollTop = container.scrollHeight;
-    requestAnimationFrame(() => {
-      isAutoScrolling.current = false;
-    });
-  }, [messages, isStreaming]);
-
-  const scrollToBottom = useCallback(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
-    isStickToBottom.current = true;
-    setShowScrollButton(false);
-    isAutoScrolling.current = true;
-    container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
-    // isAutoScrolling is cleared by the scroll handler once it reaches bottom
-  }, []);
-
-  const handleSubmit = useCallback(
-    async (text?: string) => {
-      const message = text || input;
-      if (!message.trim() || isStreaming) return;
-      setInput("");
-      await sendMessage({ text: message.trim() });
-    },
-    [input, isStreaming, sendMessage],
-  );
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        handleSubmit();
-      }
-    },
-    [handleSubmit],
-  );
-
-  const handleClear = useCallback(() => {
-    setMessages([]);
-    setInput("");
-    inputRef.current?.focus();
-  }, [setMessages]);
-
-  const isEmpty = messages.length === 0;
-
-  return (
-    <div className="h-screen flex flex-col overflow-hidden">
-      {/* Header */}
-      <header className="border-b px-6 py-3 flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-3">
-          <h1 className="text-lg font-semibold">json-render Chat Example</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          {messages.length > 0 && (
-            <button
-              onClick={handleClear}
-              className="px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-            >
-              Start Over
-            </button>
-          )}
-          <ThemeToggle />
-        </div>
-      </header>
-
-      {/* Messages area */}
-      <main ref={scrollContainerRef} className="flex-1 overflow-auto">
-        {isEmpty ? (
-          /* Empty state */
-          <div className="h-full flex flex-col items-center justify-center px-6 py-12">
-            <div className="max-w-2xl w-full space-y-8">
-              <div className="text-center space-y-2">
-                <h2 className="text-2xl font-semibold tracking-tight">
-                  What would you like to explore?
-                </h2>
-                <p className="text-muted-foreground">
-                  Ask about weather, GitHub repos, crypto prices, or Hacker News
-                  -- the agent will fetch real data and build a dashboard.
-                </p>
-              </div>
-
-              {/* Suggestions */}
-              <div className="flex flex-wrap gap-2 justify-center">
-                {SUGGESTIONS.map((s) => (
-                  <button
-                    key={s.label}
-                    onClick={() => handleSubmit(s.prompt)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* Message thread */
-          <div className="max-w-4xl mx-auto px-10 py-6 space-y-6">
-            {messages.map((message, index) => (
-              <MessageBubble
-                key={message.id}
-                message={message}
-                isLast={index === messages.length - 1}
-                isStreaming={isStreaming}
-              />
-            ))}
-
-            {/* Error display */}
-            {error && (
-              <div className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                {error.message}
-              </div>
-            )}
-
-            <div ref={messagesEndRef} />
-          </div>
-        )}
-      </main>
-
-      {/* Input bar - always visible at bottom */}
-      <div className="px-6 pb-3 flex-shrink-0 bg-background relative">
-        {/* Scroll to bottom button */}
-        {showScrollButton && !isEmpty && (
-          <button
-            onClick={scrollToBottom}
-            className="absolute left-1/2 -translate-x-1/2 -top-10 z-10 h-8 w-8 rounded-full border border-border bg-background text-muted-foreground shadow-md flex items-center justify-center hover:text-foreground hover:bg-accent transition-colors"
-            aria-label="Scroll to bottom"
-          >
-            <ArrowDown className="h-4 w-4" />
-          </button>
-        )}
-        <div className="max-w-4xl mx-auto relative">
-          <textarea
-            ref={inputRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              isEmpty
-                ? "e.g., Compare weather in NYC, London, and Tokyo..."
-                : "Ask a follow-up..."
-            }
-            rows={2}
-            className="w-full resize-none rounded-xl border border-input bg-card px-4 py-3 pr-12 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            autoFocus
-          />
-          <button
-            onClick={() => handleSubmit()}
-            disabled={!input.trim() || isStreaming}
-            className="absolute right-3 bottom-3 h-8 w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {isStreaming ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <ArrowUp className="h-4 w-4" />
-            )}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+    <Modal open={mobileNavigation} title="工作空间导航" onClose={() => setMobileNavigation(false)}><div className="mobile-navigation">{navigation}</div></Modal>
+    <Modal open={panel === "history"} title="会话记录" onClose={() => setPanel(null)}><p className="modal-intro">切换回本次打开期间的研究。刷新或关闭页面后会话会清空，长期保存将在后续阶段接入。</p><div className="history-list">{sessions.map((session) => <button key={session.id} onClick={() => chooseSession(session.id)}><span><Clock3 size={17} /><strong>{session.title}</strong></span><ArrowUpRight size={16} /></button>)}</div><button className="primary-action" onClick={newResearch}><Plus size={16} />开始新研究</button></Modal>
+    <Modal open={panel === "skills"} title="专业 Skills" onClose={() => setPanel(null)}><p className="modal-intro">将产品研究方法封装成可复用能力。以下 Skills 为规划预览，当前不会自动加载或执行。</p>{plannedSkills.map((skill) => <div className="skill-preview" key={skill.name}><div><Sparkles size={18} /><h3>{skill.title}</h3><span>规划中</span></div><small>{skill.name}</small><p>{skill.description}</p></div>)}</Modal>
+    <Modal open={panel === "settings"} title="工作空间设置" onClose={() => setPanel(null)}><div className="setting-row"><h3>模型连接</h3><p>由服务端管理。此处不展示、保存或修改 API 密钥；实际可用性以请求结果为准。</p></div><div className="setting-row"><h3>数据与会话</h3><p>当前会话保存在此页面内存中。外部工具使用只读公开数据，报告保存与导出将在后续阶段提供。</p></div><div className="setting-row"><h3>技术与开源</h3><p>InsightAgent 基于 Vercel AI SDK 与 json-render 构建，保留开源许可证及原作者署名。</p></div></Modal>
+  </div>;
 }

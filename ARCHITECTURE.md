@@ -8,7 +8,7 @@
 
 ## 请求路径
 
-app/page.tsx 使用 useChat 和 DefaultChatTransport → POST /api/generate → createAgent → ToolLoopAgent 执行模型和工具调用 → pipeJsonRender 将 JSONL 规格转换为 data-spec 事件 → useJsonRenderMessage 解析 → ExplorerRenderer 通过 Catalog/Registry 渲染 React 组件。
+components/workspace/research-session.tsx 使用 useChat 和 DefaultChatTransport → POST /api/generate → createAgent → ToolLoopAgent 执行模型和工具调用 → pipeJsonRender 将 JSONL 规格转换为 data-spec 事件 → useJsonRenderMessage 解析 → ExplorerRenderer 通过 Catalog/Registry 渲染 React 组件。
 
 - lib/model-config.ts：检查服务端配置，要求 HTTPS 或本机测试端点。
 - lib/model.ts：服务端 OpenAI 兼容客户端；不自动猜测模型 ID。
@@ -33,4 +33,12 @@ Windows 直接运行 Next.js，开发端口 3002，浏览器测试端口 3003；
 
 ## 本机兼容性调整
 
-Google Fonts 在本机无法连接，字体改用 geist 1.10.0 提供的本地 GeistSans/GeistMono。独立 ESLint 配置使用 Next.js 配套规则，主题开关通过 useSyncExternalStore 保持服务端与客户端挂载状态一致；新增主题切换浏览器测试。页面布局保留原示例。
+Google Fonts 在本机无法连接，字体改用 geist 1.10.0 提供的本地 GeistSans/GeistMono。独立 ESLint 配置使用 Next.js 配套规则，主题开关通过 useSyncExternalStore 保持服务端与客户端挂载状态一致；新增主题切换浏览器测试。Phase 01 保留原示例布局，Phase 02 已替换为品牌工作空间。
+
+## Phase 02 工作空间
+
+app/page.tsx 管理本次页面生命周期内的会话、导航和说明面板；components/workspace/research-session.tsx 为每个会话独立使用 useChat。切换时隐藏而非销毁组件，保留消息、进行中的响应和报告本地交互状态。刷新页面不会保留会话。
+
+lib/workspace.ts 从 AI SDK 的静态与动态工具消息提取执行状态；execution-panel.tsx 展示真实返回状态，不模拟业务计划。insight-panel.tsx 将 data-spec 消息交给原 ExplorerRenderer，并提供报告版本与实际工具输出切换。各报告保持挂载，避免切换时重置 StateProvider。
+
+桌面为三栏；900px 以下使用对话/洞察页签，600px 以下导航收起为原生 dialog。支持键盘、输入法组合输入、停止、重试与深浅主题。取消请求通过 req.signal 传入 Agent。Skills 是明确标记的规划预览，未实现加载执行。

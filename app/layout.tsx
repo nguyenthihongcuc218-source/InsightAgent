@@ -9,8 +9,8 @@ import "./globals.css";
 
 
 export const metadata: Metadata = {
-  title: "json-render Chat Example",
-  description: "AI-powered data explorer using ToolLoopAgent and json-render",
+  title: "InsightAgent · 产品洞察工作空间",
+  description: "从公开信息到产品洞察，与你一起研究。基于 Vercel AI SDK 与 json-render 的交互式研究工作空间。",
 };
 
 export default function RootLayout({
@@ -19,7 +19,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="zh-CN" suppressHydrationWarning>
       <body
         className={`${GeistSans.variable} ${GeistMono.variable} font-sans antialiased`}
       >

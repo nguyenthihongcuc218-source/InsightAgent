@@ -19,3 +19,7 @@
 反馈分析 Skills、产品机会规则、业务组件、证据溯源和审核均尚未开发。后续变更继续记录在 Git 和项目文档中。
 
 字体由 Google Fonts 构建时下载改为 geist npm 包本地提供；主题开关和配置导出作了 lint 兼容性修正，功能由浏览器测试验证。依赖保留各自许可证。
+
+## Phase 02 修改
+
+替换 Chat 示例页面为 InsightAgent 品牌三栏工作空间，新增独立会话、执行状态及洞察面板；保留 AI SDK 消息传输、Agent 和 json-render Catalog/Registry/Renderer。新增品牌 SVG 图标与 Open Graph 图像路由，替换上游示例分享图。依赖及服务端模型配置未更改，原许可证与署名文件保留。

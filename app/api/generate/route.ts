@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const limits=await Promise.all([minuteRateLimit.limit(ip),dailyRateLimit.limit(ip)]);
   if(limits.some(result=>!result.success)) return Response.json({error:'Rate limit exceeded'},{status:429});
   try {
-    const result=await agent.stream({messages:modelMessages});
+    const result=await agent.stream({messages:modelMessages,abortSignal:req.signal});
     return createUIMessageStreamResponse({stream:createUIMessageStream({
       execute:async({writer})=>{writer.merge(pipeJsonRender(result.toUIMessageStream({onError:()=> 'Model request failed. Check the server configuration.'})));},
       onError:()=> 'Model request failed. Check the server configuration.'
