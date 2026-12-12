@@ -1,3 +1,4 @@
+import {ReviewControls} from "@/components/workspace/review-controls";
 import type { ReactNode } from "react";
 import type { z } from "zod";
 import type { feedbackThemeProps, opportunityProps, evidenceProps } from "./insight-catalog";
@@ -11,10 +12,11 @@ export function FeedbackTheme({props,children}:{props:z.infer<typeof feedbackThe
   </article>;
 }
 
-export function OpportunityCard({props}:{props:z.infer<typeof opportunityProps>}) {
+export function OpportunityCard({props}:{props:z.infer<typeof opportunityProps> & {reviewKey?:string}}) {
   return <section className="opportunity-card" aria-label="产品机会">
     <h4>产品机会 · 待验证</h4><p>{props.proposal}</p>
     <p><strong>建议验证</strong>{props.validation}</p>
+    {props.reviewKey && <ReviewControls id={props.reviewKey}/>}
   </section>;
 }
 

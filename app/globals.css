@@ -162,3 +162,11 @@ button {
 .source-card > div {display:grid; gap:.45rem; margin-top:.6rem;}
 .source-card blockquote {white-space:pre-wrap; padding-inline-start:.75rem; border-inline-start:2px solid var(--border);}
 .source-card a {text-decoration:underline; text-underline-offset:3px; justify-self:start;}
+
+.review-summary {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;border-bottom:1px solid var(--border);margin-bottom:1rem;padding-bottom:.7rem;}
+.review-summary span,.review-controls {font-size:.8rem;}
+.review-controls {border-top:1px solid var(--border);margin-top:.7rem;padding-top:.65rem;}
+.review-controls > div {display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;}
+.review-controls button {border:1px solid var(--border);border-radius:6px;background:var(--background);padding:.3rem .55rem;}
+.review-controls button:not(:disabled):hover {border-color:var(--ws-accent);}
+.review-controls button:disabled {opacity:.45;}

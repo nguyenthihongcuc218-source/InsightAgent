@@ -3,13 +3,13 @@
 import { useJsonRenderMessage } from "@json-render/react";
 import { Layers3, FileText, Database, ArrowUpRight, ChartNoAxesCombined, Link2, Sparkles } from "lucide-react";
 import { FeedbackResult } from "./feedback-result";
-import { ExplorerRenderer } from "@/lib/render/renderer";
+import { ReviewableReport } from "./report-review";
 import { toolLabel, type ResearchMessage, type ToolStep } from "@/lib/workspace";
 
 function Artifact({ message, busy }: { message: ResearchMessage; busy: boolean }) {
   const { spec, hasSpec } = useJsonRenderMessage(message.parts);
   if (!hasSpec || !spec) return <div className="insight-placeholder" role="status">正在组织洞察内容…</div>;
-  return <div className="artifact-content"><ExplorerRenderer spec={spec} loading={busy} /></div>;
+  return <div className="artifact-content"><ReviewableReport spec={spec} busy={busy} /></div>;
 }
 
 export function InsightPanel({ artifacts, steps, busy, selected, onSelect, tab, onTabChange }: {
