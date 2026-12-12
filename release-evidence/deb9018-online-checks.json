@@ -1,0 +1,20 @@
+{
+  "origin": "https://dbzqr3dm-3002.jpe1.devtunnels.ms",
+  "mode": "dev-tunnel",
+  "baseline": "deb9018",
+  "started": "2026-12-12T07:24:25.591Z",
+  "checks": [
+    "Anonymous / denied: 302",
+    "Anonymous /api/health denied: 302",
+    "Anonymous /api/generate denied: 401",
+    "Confirmed first-visit notice for the verified tunnel hostname",
+    "Live research produced at least two reviewable opportunities",
+    "Saved, reloaded, reopened and verified downloaded Markdown: 4 themes, 3 opportunities, 8 source URLs",
+    "Controlled browser stream error surfaced: feedback_coverage",
+    "Controlled browser stream error surfaced: github_rate_limit",
+    "Controlled browser stream error surfaced: timeout",
+    "Final retry reached the live service; prior saved report remained identical"
+  ],
+  "success": true,
+  "finished": "2026-12-12T07:25:13.822Z"
+}

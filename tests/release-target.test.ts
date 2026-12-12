@@ -12,3 +12,14 @@ test("a public 200, application error or arbitrary redirect cannot pass access c
   for(const status of [200,404,500])assert.equal(protectedResponse(status,null),false);
   assert.equal(protectedResponse(302,"https://example.test/login"),false);
 });
+
+test("dev tunnel mode accepts only the intended HTTPS port endpoint and provider sign-in",()=>{
+  const url="https://fixture-3002.jpe1.devtunnels.ms";
+  assert.equal(releaseTarget(url,false,true).origin,url);
+  for(const u of [url+".elsewhere.test",url.replace("-3002","-3002-inspect"),url+"/?token=test",url.replace("https:","http:"),url+":456"])assert.throws(()=>releaseTarget(u,false,true));
+  assert.throws(()=>releaseTarget(url,true,true));
+  assert.throws(()=>releaseTarget(url,false));
+  assert.ok(protectedResponse(302,"https://global.rel.tunnels.api.visualstudio.com/login",true));
+  assert.equal(protectedResponse(302,"https://vercel.com/login",true),false);
+  assert.equal(protectedResponse(200,null,true),false);
+});

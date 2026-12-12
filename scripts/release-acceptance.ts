@@ -3,8 +3,9 @@ import {mkdir,readFile,writeFile} from "node:fs/promises";
 import {releaseTarget,protectedResponse} from "./release-target";
 
 const local=process.argv.includes("--local");
-const site=releaseTarget(process.argv[2]??"",local);
-const mode=local?"local":"preview";
+const tunnel=process.argv.includes("--dev-tunnel");
+const site=releaseTarget(process.argv[2]??"",local,tunnel);
+const mode=local?"local":tunnel?"dev-tunnel":"preview";
 const dir=".runtime/release-"+mode+"/"+new Date().toISOString().replaceAll(":","-");
 await mkdir(dir,{recursive:true});
 const checks:string[]=[];
@@ -16,22 +17,44 @@ try{
   if(!local){
     for(const path of ["/","/api/health","/api/generate"]){
       const res=await fetch(new URL(path,site),{method:path.endsWith("generate")?"POST":"GET",redirect:"manual",signal:AbortSignal.timeout(12000)});
-      if(!protectedResponse(res.status,res.headers.get("location")))throw Error("Anonymous request not denied");
+      if(!protectedResponse(res.status,res.headers.get("location"),tunnel))throw Error("Anonymous request not denied");
       checks.push("Anonymous "+path+" denied: "+res.status);
     }
+  }
+  if(tunnel){
+    if(process.env.MVP_TUNNEL_ORIGIN!==site.origin || !process.env.MVP_TUNNEL_CONNECT) throw Error("Missing host-bound connect grant");
+    step="private-session";
+    const session=await fetch(site.origin+"/api/health",{redirect:"manual",signal:AbortSignal.timeout(15000),headers:{"X-Tunnel-Authorization":"tunnel "+process.env.MVP_TUNNEL_CONNECT}});
+    expect(session.status).toBe(200);expect(await session.json()).toMatchObject({app:"insightagent-v2"});
+    const name=".Tunnels.Relay.WebForwarding.Cookies";
+    const pair=session.headers.getSetCookie().map(c=>c.split(";")[0]!).find(c=>c.startsWith(name+"="));
+    if(!pair)throw Error("Missing relay session");
+    await context.addCookies([{url:site.origin,name,value:pair.slice(name.length+1),secure:true,httpOnly:true,sameSite:"Lax"}]);
+  } else if(!local){
     const secret=process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
     if(!secret)throw Error("Configure preview automation access locally");
     const handshake=await context.request.get(site.href,{headers:{"x-vercel-protection-bypass":secret,"x-vercel-set-bypass-cookie":"true"},maxRedirects:0});
     if(![302,303,307,308].includes(handshake.status()))throw Error("Protection did not establish a browser session");
     await handshake.dispose();
   }
-  const health=await context.request.get(site.origin+"/api/health",{maxRedirects:0,timeout:12000});
-  expect(health.status()).toBe(200);expect(await health.json()).toMatchObject({app:"insightagent-v2",status:"ok"});
+  step="browser-health";
   const page=await context.newPage();
-  step="real-research";
+  const health=await page.goto(site.origin+"/api/health",{timeout:30000});
+  expect(health?.status()).toBe(200);
+  if(tunnel && health?.headers()["content-type"]?.includes("text/html")){
+    expect(new URL(page.url()).origin).toBe(site.origin);
+    await expect(page.locator("body")).toContainText(site.hostname);
+    const proceed=page.getByText(/^(继续|Continue)$/i,{exact:true});
+    await Promise.all([page.waitForNavigation(),proceed.click()]);
+    checks.push("Confirmed first-visit notice for the verified tunnel hostname");
+  }
+  const appHealth=await page.evaluate(async()=>{const r=await fetch("/api/health",{redirect:"error"});return r.ok?await r.json():null;});
+  expect(appHealth).toMatchObject({app:"insightagent-v2",status:"ok"});
+  step="workspace-load";
   await page.goto(site.href);
   await page.getByRole("button",{name:"Toggle theme"}).first().waitFor();
   await page.getByRole("button",{name:"生成反馈洞察报告"}).click();
+  step="real-research";
   await page.getByRole("button",{name:"发送研究任务"}).click();
   const panel=page.getByRole("region",{name:"动态洞察工作区"});
   const cards=panel.locator("article").filter({has:page.locator(".opportunity-card")});
