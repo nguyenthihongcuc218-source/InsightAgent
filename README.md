@@ -1,33 +1,33 @@
 # InsightAgent 2.0
 
-基于 PRD V2.0 的独立 Next.js 应用，复用 Vercel json-render Chat 示例。当前已实现 Phase 04 Issues、评论、标签采集与只读 MCP，保留 Phase 02 品牌与三栏工作空间：左侧导航和会话、中间对话及 Agent 执行、右侧动态洞察。反馈分析业务仍待开发。
+InsightAgent 将公开 GitHub Issues 和评论整理为可追溯的产品洞察。你可以用自然语言发起研究，在报告中核对原始证据，确认、驳回和排序产品机会，并将审核后的报告保存在浏览器中或导出为 Markdown。
+
+基于 Vercel json-render Chat 示例二次开发，保留 Apache-2.0 许可证和上游署名。参见 [许可证](LICENSE)、[开源来源](OPEN_SOURCE.md) 和 [MVP 验收记录](RELEASE_ACCEPTANCE.md)。
 
 ## 本地运行
 
-本项目根目录为 D:\vibe coding项目\InsightAgent 2.0。需要 Node.js 24、pnpm 11。
+在仓库根目录使用 Node.js 24 和 pnpm 11.1.3。先准备服务端配置，再安装依赖并启动：
 
-当前机器已经局部安装工具，可在此目录运行：
-
-```powershell
-.\Run.ps1 dev
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-打开 http://127.0.0.1:3002。健康接口为 /api/health。停止前台服务使用 Ctrl+C。
-
-在新机器可先安装局部工具，然后按锁文件安装项目依赖：
+Windows 也可使用项目内的工具和启动脚本：
 
 ```powershell
 npm install --prefix .tools --no-save node@24 pnpm@11.1.3
 .\Run.ps1 install
+.\Run.ps1 dev
 ```
 
-也可以在已满足版本要求的终端直接使用 pnpm install --frozen-lockfile、pnpm dev。
+打开 http://127.0.0.1:3002。健康接口为 /api/health。
 
 ## 模型配置
 
 将 .env.example 复制为 .env.local，仅在本地填写 LLM_BASE_URL、LLM_MODEL、LLM_API_KEY。已有文件不要覆盖。兼容服务必须支持 Chat Completions、流式响应和工具调用。
 
-Phase 03 使用用户在本地填写的密钥，原模型 ID 返回 model_not_found，经用户选择改为服务模型列表中的 qwen3-coder-flash-2025-07-28。密钥和 Base URL 不变。页面和健康接口无需密钥，提交消息时缺少配置返回 HTTP 503。不要把密钥发到聊天或提交 Git。
+模型 ID 请使用提供商实际开放的名称。页面和健康接口无需密钥；研究请求缺少服务端配置时返回 HTTP 503。
 
 此应用直接使用服务端 OpenAI 兼容适配器，不需要 Jev 或 AI Gateway 账号。Phase 04 注册 GitHub 仓库、PR 及经 MCP 采集的 Issues、评论和标签工具；上游天气、加密资产和 Hacker News 源文件保留但不启用。Phase 05 在采集结果上运行反馈分析、机会识别和报告生成 Skills。上游 Gateway Web Search 未注册，其原文件以 .upstream 后缀保留作参考。
 
@@ -52,7 +52,7 @@ Phase 03 使用用户在本地填写的密钥，原模型 ID 返回 model_not_fo
 - [原始示例说明](UPSTREAM_README.md)
 - [开发规则](AGENTS.md)
 
-修改 .env.local 后需要重启服务。当前只绑定本机地址，未部署公网；可选限流未配置时是关闭的。
+修改 .env.local 后需要重启服务。默认启动器只绑定本机地址；可选限流未配置时是关闭的。
 
 ## Agent 参数与真实联调
 
@@ -80,6 +80,6 @@ Phase 03 使用用户在本地填写的密钥，原模型 ID 返回 model_not_fo
 
 Phase 06 在右侧洞察区按反馈主题展示分析结果。主题内的产品机会包含假设与验证建议。展开证据卡可查看采集节选、证据 ID 及原始 GitHub 链接。真实验收脚本将最近一次结果写入本地 .runtime/phase06-report.json。
 
-Phase 07 支持在机会卡上核对原文、确认、驳回或撤回决定。上移和下移调整当前报告中的优先级；驳回项移至队尾，撤回后恢复参与排序。操作保留在当前页面会话内，刷新后清除。
+Phase 07 支持在机会卡上核对原文、确认、驳回或撤回决定。上移和下移调整当前报告中的优先级；驳回项移至队尾，撤回后恢复参与排序。未保存的审核操作只保留在当前页面内。
 
 Phase 08：在报告中完成审核和排序后点击「保存报告」。每次保存创建本浏览器中的独立版本，刷新后从「已保存报告」重新打开。点击「导出 Markdown」下载当前版本的主题、审核决定、优先级及原始证据链接。清理站点数据会删除此浏览器保存的报告。
