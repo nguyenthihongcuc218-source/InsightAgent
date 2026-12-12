@@ -72,3 +72,7 @@ Agent → AI SDK 工具 → MCP Client → InMemoryTransport → MCP Server → 
 Issue 列表排除 pull_request 项并按 ID 去重；评论先确认仓库公开及目标非 PR；标签保留原始名称、描述与颜色。输出包括 fetchedAt、filters、pagination、count、sourceUrl、正文截断标记。分页后续失败会让工具明确失败，不伪装成完整/空列表。Link 仅判断有无 next，不跟随外部 URL，后续页由固定 API 重新构造。
 
 GET /api/agent 增加 MCP 握手和发现状态，不访问 GitHub 或模型；连接成功不等于外部数据源权限通过。界面工具结果展示样本范围和可点击原文，正文按文本渲染；原始 JSON 仍保留。
+
+## Phase 05 反馈研究
+
+单仓库反馈研究由生成接口分派给 lib/skills/run.ts。采样器复用只读 MCP，分析与机会模块在对应步骤按需加载。服务端校验每条证据恰好归入一个主题、每个机会引用已有主题，之后从 MCP 样本生成来源链接并校验 json-render 组件。模型输出只用于研究归纳和建议。取消、超时、空样本或输出校验失败时不会发布报告。

@@ -43,7 +43,7 @@ export function InsightPanel({ artifacts, steps, busy, selected, onSelect, tab, 
       </div> : artifacts.map((message) => <div key={message.id} hidden={message.id !== active}><div className="artifact-label"><span className="live-dot" />{busy && message.id === artifacts.at(-1)?.id ? "洞察正在生成" : "本次会话的生成内容"}</div><Artifact message={message} busy={busy && message.id === artifacts.at(-1)?.id} /></div>)}
     </div>
     <div className="insight-scroll results-view" hidden={tab !== "results"} role="tabpanel" aria-label="工具结果">
-      {!results.length ? <div className="results-empty"><Database size={28} /><h3>尚无工具结果</h3><p>实际调用工具后，返回的数据会保留在这里。<br />证据关联与人工审核将在后续阶段接入。</p></div> : results.map((step) => <details className="tool-result" key={step.id}><summary><Database size={15} />{toolLabel(step.name)}<span>{step.error ? "失败" : "已返回"}</span></summary><FeedbackResult output={step.output} /><pre>{step.error ?? (typeof step.output === "string" ? step.output : JSON.stringify(step.output, null, 2))}</pre></details>)}
+      {!results.length ? <div className="results-empty"><Database size={28} /><h3>尚无工具结果</h3><p>实际调用工具后，返回的数据会保留在这里。<br />报告中的来源链接可打开原始 Issue 和评论。</p></div> : results.map((step) => <details className="tool-result" key={step.id}><summary><Database size={15} />{toolLabel(step.name)}<span>{step.error ? "失败" : "已返回"}</span></summary><FeedbackResult output={step.output} /><pre>{step.error ?? (typeof step.output === "string" ? step.output : JSON.stringify(step.output, null, 2))}</pre></details>)}
     </div>
     <footer className="insight-footer"><span className="footer-mark">i</span>AI 生成内容需核对原始来源，再作产品决策。</footer>
   </section>;

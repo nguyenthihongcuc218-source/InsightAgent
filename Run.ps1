@@ -1,4 +1,4 @@
-param([ValidateSet('dev','start','install','test','type-check','lint','build','test:e2e','test:model','test:github','mcp:github')][string]$Task='dev')
+param([ValidateSet('dev','start','install','test','type-check','lint','build','test:e2e','test:model','test:github','test:skills','mcp:github')][string]$Task='dev')
 $ErrorActionPreference='Stop'
 $nodeDir=Join-Path $PSScriptRoot '.tools/node_modules/node/bin'
 $pnpm=Join-Path $PSScriptRoot '.tools/node_modules/pnpm/bin/pnpm.cjs'

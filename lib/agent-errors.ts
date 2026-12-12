@@ -1,4 +1,4 @@
-export type FailureCode = 'authentication'|'model_not_found'|'rate_limit'|'timeout'|'cancelled'|'provider'|'network'|'github_rate_limit'|'github_not_found'|'github_network'|'github_authentication'|'github_not_issue'|'mcp_connection'|'mcp_tool_denied'|'mcp_call';
+export type FailureCode = 'skill_output'|'authentication'|'model_not_found'|'rate_limit'|'timeout'|'cancelled'|'provider'|'network'|'github_rate_limit'|'github_not_found'|'github_network'|'github_authentication'|'github_not_issue'|'mcp_connection'|'mcp_tool_denied'|'mcp_call';
 export class AgentFailure extends Error {constructor(public code:FailureCode){super('['+code+'] '+failureMessages[code]);this.name='AgentFailure';}}
 export class GitHubToolError extends Error {constructor(public code:'github_rate_limit'|'github_not_found'|'github_network'|'github_authentication'|'github_not_issue'){super(code);}}
 export function failureCode(error: unknown): FailureCode {
@@ -15,6 +15,7 @@ export function failureCode(error: unknown): FailureCode {
   return 'network';
 }
 export const failureMessages: Record<FailureCode,string> = {
+  skill_output:'Skills 输出格式或证据引用无效，请重试。',
   mcp_connection:'只读 MCP 连接或工具发现失败，请稍后重试。',
   mcp_tool_denied:'该工具不在只读 MCP 白名单中。',
   mcp_call:'只读 MCP 调用失败，请检查参数后重试。',

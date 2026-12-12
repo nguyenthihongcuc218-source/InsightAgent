@@ -1,0 +1,35 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {analyzeFeedback} from "../lib/skills/feedback";
+import {identifyOpportunities} from "../lib/skills/opportunity";
+import {generateReport} from "../lib/skills/report";
+import {scopeSchema,type Sample} from "../lib/skills/sample";
+import {studyRequest} from "../lib/skills/run";
+
+const sample:Sample={repository:"fixture/repo",fetchedAt:"2026-01-01T00:00:00Z",scope:scopeSchema.parse({issueLimit:3,commentsPerIssue:1}),scanned:3,excludedPRs:1,more:true,
+  rows:[{id:"github:issue:1",issue:7,source:"https://github.com/fixture/repo/issues/7",text:"A fixture",truncated:false},
+    {id:"github:comment:22",issue:7,source:"https://github.com/fixture/repo/issues/7#issuecomment-22",text:"Same issue discussion",truncated:true}]};
+const topic={title:"Fixture",category:"缺陷" as const,finding:"Fixture finding",evidence:[1,2]};
+test("feedback analysis rejects missing, duplicated and unknown evidence indices",async()=>{
+  for(const evidence of [[1],[2,2],[1,3],[0,1]]) {
+    await assert.rejects(analyzeFeedback(sample,"test",async()=>({topics:[{...topic,evidence}]})),/skill_output/);
+  }
+});
+test("opportunities resolve only to unique existing topics and may be empty",async()=>{
+  for(const topics of [[2],[1,1]]) await assert.rejects(identifyOpportunities([topic],async()=>({
+    opportunities:topics.map(topic=>({topic,proposal:"Test",validation:"Test"}))})),/skill_output/);
+  assert.deepEqual(await identifyOpportunities([topic],async()=>({opportunities:[]})),[]);
+});
+test("report binds links to MCP rows and counts issue threads independently of comments",async()=>{
+  const topics=await analyzeFeedback(sample,"test",async()=>({topics:[topic]}));
+  const report=generateReport(sample,topics,[]);
+  const elements=Object.values(report.elements);
+  assert.deepEqual(elements.filter(el=>el.type==="Link").map(el=>el.props.href),sample.rows.map(r=>r.source));
+  assert.ok(elements.some(el=>String(el.props.content).includes("1 个 Issue、1 条评论")));
+  assert.ok(elements.some(el=>String(el.props.text).includes("节选")));
+});
+test("explicit single repository research routes to Skills; collection and comparisons retain Agent behavior",()=>{
+  assert.equal(studyRequest("分析 https://github.com/foo/bar 的反馈，生成洞察报告")?.repository,"foo/bar");
+  assert.equal(studyRequest("采集 foo/bar 最近 3 条 Issues"),null);
+  assert.equal(studyRequest("分析 foo/bar 和 foo/other 的反馈"),null);
+});
