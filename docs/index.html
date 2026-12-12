@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从公开 GitHub Issues 和评论生成可溯源的产品洞察。查看 InsightAgent 的真实报告，了解机会审核、排序与 Markdown 导出。">
+  <meta name="theme-color" content="#faf9f6"><title>InsightAgent · GitHub 反馈研究工作台</title>
+  <link rel="icon" href="./images/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./showcase.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header><div class="wrap bar"><a class="brand" href="#main"><img src="./images/mark.svg" alt="" width="32" height="32">InsightAgent</a>
+<nav aria-label="页面导航"><a href="#study">案例报告</a><a href="#workspace">工作台</a><a class="repo" href="https://github.com/nguyenthihongcuc218-source/InsightAgent">GitHub ↗</a></nav></div></header>
+<main id="main" class="wrap">
+<section class="hero" aria-labelledby="intro">
+  <div><p class="kicker"><i></i> GitHub 反馈研究工作台</p>
+  <h1 id="intro">从用户反馈，<br>找到<span>产品机会。</span></h1>
+  <p class="lead">让 Agent 阅读公开 Issue 和评论，整理反馈主题。沿着证据核对每条建议，由你决定优先级。</p>
+  <div class="actions"><a class="primary" href="#study">探索真实案例 <b>↓</b></a><a class="text-link" href="https://github.com/nguyenthihongcuc218-source/InsightAgent#本地运行">本地运行 ↗</a></div></div>
+  <figure class="plate" aria-label="研究样本 langgenius/dify，从 Issue 48408 到产品机会">
+    <div class="grid-art" aria-hidden="true"><i></i><i></i><i></i></div>
+    <figcaption><span class="dot"></span> langgenius/dify</figcaption>
+    <div class="sheet back" aria-hidden="true"></div>
+    <div class="sheet front"><div class="sheethead"><span>原始反馈</span><a href="https://github.com/langgenius/dify/issues/48408">#48408 ↗</a></div>
+      <blockquote lang="en">“shellctl returns <code>jobs: null</code> when no jobs match”</blockquote>
+      <div class="finding"><small>产品机会</small><strong>让空查询返回空数组</strong></div>
+    </div><span class="plate-foot">来源 / GitHub Issues</span>
+  </figure>
+</section>
+<section id="study" class="case section"><div class="section-head"><div><p class="kicker"><i></i> 公开仓库研究样本</p><h2>一份可以逐条核对的报告</h2></div>
+<a class="text-link" href="https://github.com/nguyenthihongcuc218-source/InsightAgent/blob/main/release-evidence/deb9018-online-report.md">完整 Markdown ↗</a></div>
+<div class="study-layout"><aside class="scope"><h3>langgenius/dify</h3><p>从最近更新的公开条目中抽样，排除 PR 后，按主题归纳反馈。</p><dl><div><dt>样本</dt><dd>4 个 Issue · 4 条评论</dd></div><div><dt>分析结果</dt><dd>4 个主题 · 3 项机会</dd></div></dl><small>审核状态来自 MVP 验收操作。</small></aside>
+<div class="entries">
+<details open><summary><span class="status yes">已确认</span><strong>让空查询返回空数组</strong><span class="toggle"></span></summary>
+<div class="detail"><p>没有匹配任务时，shellctl 返回 <code>null</code>，SDK 预期收到列表。报告建议统一空结果格式。</p><p><b>验证方法</b>　发起一次无匹配任务的查询，检查 <code>jobs</code> 是否为 <code>[]</code>。</p><div class="sources"><a href="https://github.com/langgenius/dify/issues/48408">Issue #48408 ↗</a><a href="https://github.com/langgenius/dify/issues/48408#issuecomment-7646858025">原始评论 ↗</a></div></div></details>
+<details><summary><span class="status pending">待审核</span><strong>统一 Agent v2 文件引用校验</strong><span class="toggle"></span></summary><div class="detail"><p>运行时和 API 解析器对相同文件引用可能给出不同结果。建议用同一组输入比较两处校验结果。</p><div class="sources"><a href="https://github.com/langgenius/dify/issues/48401">Issue #48401 ↗</a><a href="https://github.com/langgenius/dify/issues/48401#issuecomment-7643064139">原始评论 ↗</a></div></div></details>
+<details><summary><span class="status">已驳回</span><strong>在客户端断开后停止轮询</strong><span class="toggle"></span></summary><div class="detail"><p>反馈指出客户端断开后服务仍持续轮询。本次验收中，这项建议被移出优先级排序，证据仍保留在报告中。</p><div class="sources"><a href="https://github.com/langgenius/dify/issues/48409">Issue #48409 ↗</a><a href="https://github.com/langgenius/dify/issues/48409#issuecomment-7646859463">原始评论 ↗</a></div></div></details>
+</div></div></section>
+<section id="workspace" class="section"><div class="section-head"><div><p class="kicker"><i></i> 工作台实拍</p><h2>从提问到交付</h2></div></div>
+<div class="gallery"><figure><a href="./images/workspace.png"><img loading="lazy" src="./images/workspace.png" alt="三栏研究工作台，包含研究导航、对话与执行面板、动态洞察" width="1536" height="960"></a><figcaption><strong>发起研究</strong><p>输入仓库和采样范围，跟随执行面板查看 Agent 的采集和分析进度。</p></figcaption></figure>
+<figure><a href="./images/report-review.png"><img loading="lazy" src="./images/report-review.png" alt="工作台中的产品机会、审核操作与原始 Issue 链接" width="747" height="1068"></a><figcaption><strong>核对、排序与导出</strong><p>对照原文确认或驳回机会。保存后可在同一浏览器重开，或导出 Markdown。</p></figcaption></figure></div></section>
+<section class="start"><div><h2>研究你关心的仓库</h2><p>在本地配置模型服务，启动完整的 InsightAgent 工作台。</p></div><a class="primary" href="https://github.com/nguyenthihongcuc218-source/InsightAgent#本地运行">查看启动指南 <b>↗</b></a></section>
+</main>
+<footer class="wrap"><a class="brand" href="#main"><img src="./images/mark.svg" alt="" width="24" height="24">InsightAgent</a><a href="https://github.com/nguyenthihongcuc218-source/InsightAgent/blob/main/OPEN_SOURCE.md">开源来源 · Apache-2.0 ↗</a></footer>
+</body></html>

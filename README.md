@@ -2,6 +2,8 @@
 
 InsightAgent 帮助产品经理从公开 GitHub Issues 和评论中发现值得跟进的问题。输入仓库名和研究目标，工作台会展示反馈主题、产品机会和原始证据。你可以逐项核对原文、调整优先级，再导出供团队讨论的 Markdown 报告。
 
+[浏览产品展示页与真实案例](https://nguyenthihongcuc218-source.github.io/InsightAgent/)
+
 ## 运行效果
 
 ![InsightAgent 桌面工作台，左侧为研究导航，中间为研究输入和 Agent 执行面板，右侧为动态洞察](docs/images/workspace.png)
