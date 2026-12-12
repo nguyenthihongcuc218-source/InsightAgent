@@ -13,7 +13,7 @@ components/workspace/research-session.tsx 使用 useChat 和 DefaultChatTranspor
 - lib/model-config.ts：检查服务端配置，要求 HTTPS 或本机测试端点。
 - lib/model.ts：服务端 OpenAI 兼容客户端；不自动猜测模型 ID。
 - lib/agent.ts：InsightAgent 研究指令、GitHub 只读工具与可配置循环。
-- lib/tools/：上游演示数据工具，不包含反馈聚类、机会识别或 GitHub Issues 业务。
+- lib/tools/：GitHub 仓库与 PR 工具，以及通过 MCP 采集 Issues、评论和标签的工具。
 - lib/render/catalog.ts：组件与属性 Schema，限制可生成组件；测试确认未知组件和错误属性会被 Catalog 校验拒绝。
 - lib/render/registry.tsx：受控 React 组件实现。
 - lib/render/renderer.tsx：状态、可见性、动作和 UI 渲染。当前沿用上游流式行为，业务级数据及证据校验留给后续实现。
@@ -84,3 +84,9 @@ GET /api/agent 增加 MCP 握手和发现状态，不访问 GitHub 或模型；�
 ## Phase 08 报告存档与 Markdown
 
 右侧工作台按次保存不可变的本地版本。每条 localStorage 记录使用独立 UUID，包含版本号、保存时间、原始报告和人工审核状态。打开时重新校验组件、树结构、证据链接与机会 ID。恢复和 Markdown 导出均复用审核视图的排序规则。写入失败时保留页面编辑状态，损坏的记录不会阻塞其他版本。
+
+## 本地联调入口
+
+外部 MCP 客户端可在项目目录通过 stdio 启动 `node --import tsx scripts/github-mcp.ts`。stdout 专用于 JSON-RPC。应用内调用沿用 InMemoryTransport。
+
+服务端参数及默认值见 [.env.example](.env.example)。修改配置后重启。GET /api/agent 可检查配置状态和工具发现，真实模型权限与调用结果需通过联调验证。

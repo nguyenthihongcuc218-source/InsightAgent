@@ -31,3 +31,7 @@
 ## Phase 04 修改
 
 新增官方 MCP TypeScript SDK @modelcontextprotocol/client 2.5.0 与 @modelcontextprotocol/server 2.5.0（MIT），版本/Node >=20 兼容性经 npm 核对；pnpm 锁文件同步。没有升级已有 AI SDK 或 json-render。新增独立 GitHub 公开反馈采集和项目自有 MCP 适配器，复用官方 SDK 的协议、客户端、服务端和 transport，没有自造 JSON-RPC。该适配器不代表 GitHub 官方托管 MCP。
+
+## MVP 仓库整理
+
+移除未注册的天气、加密行情、Hacker News 和 Gateway Web Search 示例源文件。原始实现可在文首固定版本的上游示例中查阅。

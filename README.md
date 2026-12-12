@@ -1,19 +1,36 @@
 # InsightAgent 2.0
 
-InsightAgent 将公开 GitHub Issues 和评论整理为可追溯的产品洞察。你可以用自然语言发起研究，在报告中核对原始证据，确认、驳回和排序产品机会，并将审核后的报告保存在浏览器中或导出为 Markdown。
+InsightAgent 帮助产品经理从公开 GitHub Issues 和评论中发现值得跟进的问题。输入仓库名和研究目标，工作台会展示反馈主题、产品机会和原始证据。你可以逐项核对原文、调整优先级，再导出供团队讨论的 Markdown 报告。
 
-基于 Vercel json-render Chat 示例二次开发，保留 Apache-2.0 许可证和上游署名。参见 [许可证](LICENSE)、[开源来源](OPEN_SOURCE.md) 和 [MVP 验收记录](RELEASE_ACCEPTANCE.md)。
+## 运行效果
+
+![InsightAgent 桌面工作台，左侧为研究导航，中间为研究输入和 Agent 执行面板，右侧为动态洞察](docs/images/workspace.png)
+
+在中间输入「分析 langgenius/dify 最近更新的 4 个公开 Issue，每个最多读取 1 条评论，生成洞察报告」。执行面板会显示采集和分析进度，生成的报告在右侧打开。
+
+![重开 langgenius/dify 报告后的洞察区，展示反馈主题、机会优先级与原始 GitHub 证据](docs/images/report-review.png)
+
+第二张图来自本地工作台重开的历史研究样本，包含 4 个 Issue 和 4 条评论。点击「核对证据」可查看原文节选并跳转 GitHub。另一次发布验收的导出件包含人工确认、驳回、机会排序和来源链接。[查看 Markdown 报告示例](release-evidence/deb9018-online-report.md)
 
 ## 本地运行
 
-在仓库根目录使用 Node.js 24 和 pnpm 11.1.3。先准备服务端配置，再安装依赖并启动：
+使用 Node.js 24 和 pnpm 11.1.3，在仓库根目录运行以下命令。
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Windows 也可使用项目内的工具和启动脚本：
+打开 [本地工作台](http://127.0.0.1:3002)。浏览页面无需凭据。要发起真实研究，首次运行时将 `.env.example` 复制为 `.env.local`，填写下表中的服务端参数后重启。若文件已存在，直接编辑即可。
+
+| 服务端变量 | 用途 |
+| --- | --- |
+| `LLM_BASE_URL` | OpenAI 兼容服务的 API 根地址，服务需支持流式 Chat Completions 和工具调用 |
+| `LLM_MODEL` | 该服务已向你的账号开放的模型 ID |
+| `LLM_API_KEY` | 模型服务密钥 |
+| `GITHUB_TOKEN` | 可选。提高公开 GitHub 数据读取额度，匿名读取也受 GitHub 限流约束 |
+
+Windows 用户也可使用仓库的 PowerShell 启动脚本。首次安装本地工具后，即可使用 `.\Run.ps1 dev` 启动。
 
 ```powershell
 npm install --prefix .tools --no-save node@24 pnpm@11.1.3
@@ -21,65 +38,33 @@ npm install --prefix .tools --no-save node@24 pnpm@11.1.3
 .\Run.ps1 dev
 ```
 
-打开 http://127.0.0.1:3002。健康接口为 /api/health。
+## 从反馈到报告
 
-## 模型配置
+1. **发起研究。** 在工作台输入公开仓库及采样要求，或选择「生成反馈洞察报告」。Agent 通过只读 MCP 采集数据，报告会注明样本范围及截断情况。
+2. **核对机会。** 在反馈主题下展开 Issue 或评论，将 AI 归纳与原文对照，再确认或驳回机会。用「上移」「下移」调整优先级，驳回项退出排序。
+3. **保存与重开。** 点击「保存报告」创建独立版本。刷新页面后，从左侧「已保存报告」重新打开。存档只保存在当前浏览器、当前站点，清理站点数据会删除存档。
+4. **导出。** 点击「导出 Markdown」下载当前报告，文件保留审核决定、机会顺序，以及可点击的 Issue 和评论链接。
 
-将 .env.example 复制为 .env.local，仅在本地填写 LLM_BASE_URL、LLM_MODEL、LLM_API_KEY。已有文件不要覆盖。兼容服务必须支持 Chat Completions、流式响应和工具调用。
+## 验证与开发
 
-模型 ID 请使用提供商实际开放的名称。页面和健康接口无需密钥；研究请求缺少服务端配置时返回 HTTP 503。
-
-此应用直接使用服务端 OpenAI 兼容适配器，不需要 Jev 或 AI Gateway 账号。Phase 04 注册 GitHub 仓库、PR 及经 MCP 采集的 Issues、评论和标签工具；上游天气、加密资产和 Hacker News 源文件保留但不启用。Phase 05 在采集结果上运行反馈分析、机会识别和报告生成 Skills。上游 Gateway Web Search 未注册，其原文件以 .upstream 后缀保留作参考。
-
-## 验证
-
-```powershell
-.\Run.ps1 test
-.\Run.ps1 type-check
-.\Run.ps1 lint
-.\Run.ps1 build
-.\Run.ps1 test:e2e
+```sh
+pnpm test
+pnpm type-check
+pnpm lint
+pnpm build
+pnpm test:e2e
 ```
 
-浏览器测试使用本机 Edge，另起 3003 端口并强制清空测试服务密钥。离线流式 UI 夹具只验证渲染与本地交互，不代表真实模型生成成功。
+端到端测试使用 Microsoft Edge 和本机 3003 端口。常规测试在离线数据上运行。需要验证真实服务时，可分别运行 `pnpm test:model`、`pnpm test:github`、`pnpm test:skills`，这些命令使用本地凭据并可能产生模型费用。服务存活状态可通过 [健康接口](http://127.0.0.1:3002/api/health) 查看。
 
-## 文档
+| 目录 | 内容 |
+| --- | --- |
+| `app/`、`components/` | 页面、API 路由和三栏工作台 |
+| `lib/github/`、`lib/mcp/`、`lib/tools/` | 公开 GitHub 数据采集、只读 MCP 和 Agent 工具 |
+| `lib/skills/`、`lib/render/` | 反馈分析、机会识别、报告生成和组件渲染 |
+| `scripts/`、`tests/` | 联调脚本、单元测试和浏览器测试 |
+| `release-evidence/`、`docs/images/` | 发布验收记录、导出样本和 README 截图 |
 
-- [产品方向](PRD.md)
-- [技术架构](ARCHITECTURE.md)
-- [阶段路线图与验收记录](ROADMAP.md)
-- [开源复用与变更说明](OPEN_SOURCE.md)
-- [原始示例说明](UPSTREAM_README.md)
-- [开发规则](AGENTS.md)
+产品与开发文档：[产品方向](PRD.md) · [架构与 MCP 接入](ARCHITECTURE.md) · [路线图](ROADMAP.md) · [MVP 验收记录](RELEASE_ACCEPTANCE.md) · [开发规则](AGENTS.md)
 
-修改 .env.local 后需要重启服务。默认启动器只绑定本机地址；可选限流未配置时是关闭的。
-
-## Agent 参数与真实联调
-
-可在本地服务端配置 AGENT_MAX_STEPS（2–8，默认 5）、AGENT_MAX_OUTPUT_TOKENS（256–8192，默认 4096）、AGENT_TIMEOUT_MS（1000–55000，默认 55000）。最后一轮禁用工具并总结；不自动重试提供商调用。参数无效时拒绝执行，不静默回退。修改环境变量后重启。
-
-运行 `.\Run.ps1 test:model` 会显式调用真实模型与 GitHub，可能产生模型费用；验证流式文本、工具结果与 Catalog 规格，统计及公开结果保存在被忽略的 .runtime。它不属于普通 test/test:e2e。工具限流、模型权限、余额等失败均会使验收失败，不算通过。
-
-`/api/agent` 只返回配置是否完整、执行上限和工具名称，不返回密钥、Base URL 或模型 ID；配置就绪不等于已联网验证。执行面板展示每次请求的真实状态，部分工具失败和截断不会显示为完整成功。
-
-匿名 GitHub 额度不足时可在 .env.local 本地配置 GITHUB_TOKEN；它仅用于服务端固定 GitHub API 的只读调用，不传给模型或客户端。不要在聊天发送 Token。UI 在服务端校验通过后显示，文字与工具事件实时流式；无效 UI 会被拦截并提示部分完成。
-
-## Phase 04 反馈采集与 MCP
-
-在研究框输入仓库及采集目标，例如“采集 vercel/ai 的 5 条 Issues，再查看其中一条的前 5 条评论和仓库标签”。执行面板显示 MCP 采集工具；右侧“工具结果”可展开原文、来源链接和分页范围。
-
-每页 1–20 条，单次最多 3 页；page 从 1 开始。Issues 支持 state、labels（全部匹配）、since（更新时间）、sort 和 direction。PR 会被排除，因此一页可能返回少于 perPage 条 Issues，甚至为空；仍需检查 hasMore。正文分别限制为 Issue 2000 字符、评论 1500 字符，截断会明确标记。标签是仓库元数据，不是 AI 分类。
-
-内置 MCP 服务使用官方 @modelcontextprotocol/client 与 server 2.5.0。Agent 在服务端通过 InMemoryTransport 完成 initialize、tools/list、tools/call；每次调用后关闭连接。它是本项目的 GitHub 只读适配器，不是 GitHub 官方托管 MCP，未连接任意远程 MCP URL。GitHub Token 仅发往固定 api.github.com，外部正文作为数据处理。
-
-外部 MCP 客户端可使用 stdio：在项目目录直接运行本地 Node，参数为 `--import tsx scripts/github-mcp.ts`。stdout 只用于 JSON-RPC，勿使用会向 stdout 输出启动信息的包装器作为 MCP transport 命令。手动启动也可用 `.\Run.ps1 mcp:github`。服务读取本项目 .env.local，不需要重新填写或发送密钥。
-
-显式执行 `.\Run.ps1 test:github` 会调用真实 GitHub 与模型，可能产生模型费用；它验证 MCP 发现、三类采集及模型工具往返，记录保存在忽略的 .runtime。普通 test/test:e2e 使用离线数据，不调用真实服务。
-
-在工作台选择“生成反馈洞察报告”，或输入“分析 langgenius/dify 的反馈，生成洞察报告”。每次取公开仓库首页最多 20 个条目，排除 PR 后选择最多 6 个 Issue，每个最多 2 条评论。报告列出每个主题的证据与机会假设。使用 .\Run.ps1 test:skills 通过现有服务端配置进行真实数据验收。
-
-Phase 06 在右侧洞察区按反馈主题展示分析结果。主题内的产品机会包含假设与验证建议。展开证据卡可查看采集节选、证据 ID 及原始 GitHub 链接。真实验收脚本将最近一次结果写入本地 .runtime/phase06-report.json。
-
-Phase 07 支持在机会卡上核对原文、确认、驳回或撤回决定。上移和下移调整当前报告中的优先级；驳回项移至队尾，撤回后恢复参与排序。未保存的审核操作只保留在当前页面内。
-
-Phase 08：在报告中完成审核和排序后点击「保存报告」。每次保存创建本浏览器中的独立版本，刷新后从「已保存报告」重新打开。点击「导出 Markdown」下载当前版本的主题、审核决定、优先级及原始证据链接。清理站点数据会删除此浏览器保存的报告。
+本项目基于 Vercel json-render 的 Chat 示例开发，沿用 Apache-2.0 许可证。[开源来源与变更](OPEN_SOURCE.md) · [许可证](LICENSE) · [上游 README](UPSTREAM_README.md)
