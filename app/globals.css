@@ -148,3 +148,17 @@ button {
 .run-summary{margin-bottom:8px}.agent-connection{border:1px solid var(--border);padding:12px;border-radius:8px;margin-top:12px}.agent-connection p+p{margin-top:6px}
 
 .feedback-result{padding:12px;border-top:1px solid var(--border);font-size:12px}.feedback-scope{display:flex;flex-direction:column;gap:5px;padding:10px;background:#9b87cb0b;border-radius:7px;color:var(--muted-foreground);font-size:10px}.feedback-scope strong{color:var(--foreground);font-size:12px}.feedback-item{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-bottom:1px solid var(--border)}.feedback-item strong{font-size:12px}.feedback-item p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:150px;overflow:auto;line-height:1.7}.feedback-item small{color:var(--muted-foreground);font-size:10px}.feedback-item a{color:#8a70bd;font-size:11px}.feedback-result>p{margin:12px 0}
+
+.feedback-theme {display:grid; gap:.85rem; min-width:0; padding:1rem; border:1px solid var(--border); border-radius:14px; background:var(--card); overflow-wrap:anywhere;}
+.feedback-theme header span, .feedback-theme small {font-size:.75rem; color:var(--muted-foreground);}
+.feedback-theme h3 {font-size:1.05rem; line-height:1.45; font-weight:650; margin:.25rem 0;}
+.feedback-theme p, .source-card blockquote {font-size:.84rem; line-height:1.65;}
+.feedback-theme strong {display:block; font-weight:600;}
+.opportunity-card {padding:.8rem 1rem; border-inline-start:3px solid var(--ws-accent); background:var(--muted); border-radius:0 8px 8px 0;}
+.opportunity-card h4 {font-weight:650; margin-bottom:.25rem;}
+.opportunity-card p + p {margin-top:.6rem;}
+.source-card {border-top:1px solid var(--border); padding-top:.6rem;}
+.source-card summary {cursor:pointer; font-weight:550;}
+.source-card > div {display:grid; gap:.45rem; margin-top:.6rem;}
+.source-card blockquote {white-space:pre-wrap; padding-inline-start:.75rem; border-inline-start:2px solid var(--border);}
+.source-card a {text-decoration:underline; text-underline-offset:3px; justify-self:start;}

@@ -1,3 +1,5 @@
+import {validateInsight} from '../lib/validated-spec';
+import {evidenceProps} from '../lib/render/insight-catalog';
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {analyzeFeedback} from "../lib/skills/feedback";
@@ -24,12 +26,32 @@ test("report binds links to MCP rows and counts issue threads independently of c
   const topics=await analyzeFeedback(sample,"test",async()=>({topics:[topic]}));
   const report=generateReport(sample,topics,[]);
   const elements=Object.values(report.elements);
-  assert.deepEqual(elements.filter(el=>el.type==="Link").map(el=>el.props.href),sample.rows.map(r=>r.source));
+  assert.deepEqual(elements.filter(el=>el.type==="EvidenceCard").map(el=>el.props.sourceUrl),sample.rows.map(r=>r.source));
   assert.ok(elements.some(el=>String(el.props.content).includes("1 个 Issue、1 条评论")));
-  assert.ok(elements.some(el=>String(el.props.text).includes("节选")));
+  assert.ok(elements.some(el=>el.props.truncated===true));
 });
 test("explicit single repository research routes to Skills; collection and comparisons retain Agent behavior",()=>{
   assert.equal(studyRequest("分析 https://github.com/foo/bar 的反馈，生成洞察报告")?.repository,"foo/bar");
   assert.equal(studyRequest("采集 foo/bar 最近 3 条 Issues"),null);
   assert.equal(studyRequest("分析 foo/bar 和 foo/other 的反馈"),null);
+});
+
+test("theme contains only its opportunity and traceable evidence",()=>{
+  const topics=[{...topic,evidence:[1]},{...topic,title:"Second",evidence:[2]}];
+  const spec=generateReport(sample,topics,[{topic:2,proposal:"Test proposal",validation:"Test validation"}]);
+  const themes=Object.values(spec.elements).filter(el=>el.type==="FeedbackTheme");
+  const children=themes.map(theme=>theme.children!.map(id=>spec.elements[id]!));
+  assert.deepEqual(children.map(group=>group.map(el=>el.type)),[["EvidenceCard"],["OpportunityCard","EvidenceCard"]]);
+  assert.equal(children[1]![1]!.props.excerpt,sample.rows[1]!.text);
+  assert.equal(themes[0]!.props.evidenceCount,1);
+  assert.equal(validateInsight(spec),null,"generic model output cannot mint research cards");
+});
+
+test("evidence schema rejects substituted origins, issue numbers, comment anchors and paths",()=>{
+  const props={repository:"fixture/repo",evidenceId:"github:comment:22",issueNumber:7,excerpt:"test",truncated:false,sourceUrl:sample.rows[1]!.source};
+  assert.ok(evidenceProps.safeParse(props).success);
+  for(const sourceUrl of ["javascript:alert(1)",props.sourceUrl.replace("github.com","elsewhere.test"),props.sourceUrl.replace("/7#","/8#"),props.sourceUrl.replace("-22","-23"),sample.rows[0]!.source]){
+    assert.equal(evidenceProps.safeParse({...props,sourceUrl}).success,false);
+  }
+  assert.equal(evidenceProps.safeParse({...props,repository:"fixture/.."}).success,false);
 });

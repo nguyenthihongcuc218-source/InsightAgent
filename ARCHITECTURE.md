@@ -76,3 +76,7 @@ GET /api/agent 增加 MCP 握手和发现状态，不访问 GitHub 或模型；�
 ## Phase 05 反馈研究
 
 单仓库反馈研究由生成接口分派给 lib/skills/run.ts。采样器复用只读 MCP，分析与机会模块在对应步骤按需加载。服务端校验每条证据恰好归入一个主题、每个机会引用已有主题，之后从 MCP 样本生成来源链接并校验 json-render 组件。模型输出只用于研究归纳和建议。取消、超时、空样本或输出校验失败时不会发布报告。
+
+## Phase 06 洞察组件
+
+业务 Schema 位于 lib/render/insight-catalog.ts。报告 Skill 将每个 FeedbackTheme 的 OpportunityCard 和 EvidenceCard 放入同一子树，证据 ID、链接、截断标记和计数来自 MCP 样本。通用 Agent 的 UI 校验不接收业务卡片。右侧洞察区复用现有 json-render 注册表，支持旧版报告及按主题展开证据。

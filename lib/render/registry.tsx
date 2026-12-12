@@ -63,6 +63,7 @@ import {
 } from "@react-three/drei";
 import type * as THREE from "three";
 
+import { FeedbackTheme, OpportunityCard, EvidenceCard } from "./insight-cards";
 import { explorerCatalog } from "./catalog";
 
 // =============================================================================
@@ -201,6 +202,7 @@ function AnimatedGroup({
 
 export const { registry, handlers } = defineRegistry(explorerCatalog, {
   components: {
+    FeedbackTheme, OpportunityCard, EvidenceCard,
     // From @json-render/shadcn (used as-is)
     Stack: shadcnComponents.Stack,
     Card: shadcnComponents.Card,

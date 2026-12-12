@@ -1,3 +1,4 @@
+import { insightComponents } from "./insight-catalog";
 import { defineCatalog } from "@json-render/core";
 import { schema } from "@json-render/react/schema";
 import { shadcnComponentDefinitions } from "@json-render/shadcn/catalog";
@@ -46,6 +47,7 @@ const mesh3DProps = {
  */
 export const explorerCatalog = defineCatalog(schema, {
   components: {
+    ...insightComponents,
     // From @json-render/shadcn (used as-is)
     Stack: shadcnComponentDefinitions.Stack,
     Card: shadcnComponentDefinitions.Card,
