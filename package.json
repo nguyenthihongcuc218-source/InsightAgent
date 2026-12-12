@@ -11,7 +11,8 @@
     "type-check": "node scripts/check-highlighter.mjs && tsc --noEmit",
     "check-types": "pnpm type-check",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:model": "node --conditions=react-server --import tsx scripts/model-smoke.ts --live"
   },
   "dependencies": {
     "@ai-sdk/react": "3.0.84",

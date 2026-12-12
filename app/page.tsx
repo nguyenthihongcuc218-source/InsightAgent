@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { ArrowUpRight, BookOpen, ChevronRight, Clock3, FlaskConical, LayoutDashboard, Menu, Monitor, Plus, Radar, Settings2, ShieldCheck, Sparkles } from "lucide-react";
+import { AgentStatus } from "@/components/workspace/agent-status";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Modal } from "@/components/workspace/modal";
 import { ResearchSession } from "@/components/workspace/research-session";
@@ -49,6 +50,6 @@ export default function WorkspacePage() {
     <Modal open={mobileNavigation} title="工作空间导航" onClose={() => setMobileNavigation(false)}><div className="mobile-navigation">{navigation}</div></Modal>
     <Modal open={panel === "history"} title="会话记录" onClose={() => setPanel(null)}><p className="modal-intro">切换回本次打开期间的研究。刷新或关闭页面后会话会清空，长期保存将在后续阶段接入。</p><div className="history-list">{sessions.map((session) => <button key={session.id} onClick={() => chooseSession(session.id)}><span><Clock3 size={17} /><strong>{session.title}</strong></span><ArrowUpRight size={16} /></button>)}</div><button className="primary-action" onClick={newResearch}><Plus size={16} />开始新研究</button></Modal>
     <Modal open={panel === "skills"} title="专业 Skills" onClose={() => setPanel(null)}><p className="modal-intro">将产品研究方法封装成可复用能力。以下 Skills 为规划预览，当前不会自动加载或执行。</p>{plannedSkills.map((skill) => <div className="skill-preview" key={skill.name}><div><Sparkles size={18} /><h3>{skill.title}</h3><span>规划中</span></div><small>{skill.name}</small><p>{skill.description}</p></div>)}</Modal>
-    <Modal open={panel === "settings"} title="工作空间设置" onClose={() => setPanel(null)}><div className="setting-row"><h3>模型连接</h3><p>由服务端管理。此处不展示、保存或修改 API 密钥；实际可用性以请求结果为准。</p></div><div className="setting-row"><h3>数据与会话</h3><p>当前会话保存在此页面内存中。外部工具使用只读公开数据，报告保存与导出将在后续阶段提供。</p></div><div className="setting-row"><h3>技术与开源</h3><p>InsightAgent 基于 Vercel AI SDK 与 json-render 构建，保留开源许可证及原作者署名。</p></div></Modal>
+    <Modal open={panel === "settings"} title="工作空间设置" onClose={() => setPanel(null)}><div className="setting-row"><h3>模型连接</h3><p>由服务端管理。此处不展示、保存或修改 API 密钥；实际可用性以请求结果为准。</p><AgentStatus open={panel === "settings"} /></div><div className="setting-row"><h3>数据与会话</h3><p>当前会话保存在此页面内存中。外部工具使用只读公开数据，报告保存与导出将在后续阶段提供。</p></div><div className="setting-row"><h3>技术与开源</h3><p>InsightAgent 基于 Vercel AI SDK 与 json-render 构建，保留开源许可证及原作者署名。</p></div></Modal>
   </div>;
 }

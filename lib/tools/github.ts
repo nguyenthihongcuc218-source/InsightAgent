@@ -1,3 +1,4 @@
+import {GitHubToolError} from '../agent-errors';
 import { tool } from "ai";
 import { z } from "zod";
 
@@ -7,12 +8,12 @@ import { z } from "zod";
 
 const ghHeaders = { Accept: "application/vnd.github.v3+json" };
 
-function handleGitHubError(res: Response, context: string) {
-  if (res.status === 404) return { error: `Not found: ${context}` };
-  if (res.status === 403)
-    return { error: "GitHub API rate limit exceeded. Try again later." };
-  return { error: `Failed to fetch ${context}: ${res.statusText}` };
+function handleGitHubError(res:Response):never {
+  if(res.status===404)throw new GitHubToolError('github_not_found');
+  if(res.status===403||res.status===429)throw new GitHubToolError('github_rate_limit');
+  throw new GitHubToolError('github_network');
 }
+function scopedFetch(abortSignal?:AbortSignal){const signal=AbortSignal.any([...(abortSignal?[abortSignal]:[]),AbortSignal.timeout(15000)]);return async (url:string,init:RequestInit)=>{try{const headers=new Headers(init.headers);const token=process.env.GITHUB_TOKEN?.trim();if(token&&new URL(url).hostname==='api.github.com')headers.set('Authorization','Bearer '+token);return await fetch(url,{...init,headers,signal,redirect:'error'});}catch{if(signal.aborted)throw signal.reason;throw new GitHubToolError('github_network');}};}
 
 // ---------------------------------------------------------------------------
 // getGitHubRepo
@@ -29,7 +30,8 @@ export const getGitHubRepo = tool({
     owner: z.string().describe("Repository owner (e.g., 'vercel')"),
     repo: z.string().describe("Repository name (e.g., 'next.js')"),
   }),
-  execute: async ({ owner, repo }) => {
+  execute: async ({ owner, repo }, {abortSignal}) => {
+    const fetch = scopedFetch(abortSignal);
     const repoUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
 
     const [repoRes, languagesRes] = await Promise.all([
@@ -38,10 +40,11 @@ export const getGitHubRepo = tool({
     ]);
 
     if (!repoRes.ok) {
-      return handleGitHubError(repoRes, `${owner}/${repo}`);
+      return handleGitHubError(repoRes);
     }
 
     const repoData = (await repoRes.json()) as {
+      private: boolean;
       full_name: string;
       description: string | null;
       html_url: string;
@@ -60,6 +63,8 @@ export const getGitHubRepo = tool({
       archived: boolean;
       fork: boolean;
     };
+
+    if(repoData.private !== false)throw new GitHubToolError('github_not_found');
 
     const languages: Record<string, number> = languagesRes.ok
       ? ((await languagesRes.json()) as Record<string, number>)
@@ -152,7 +157,11 @@ export const getGitHubPullRequests = tool({
       .nullable()
       .describe("Number of PRs to return (1-30). Defaults to 10."),
   }),
-  execute: async ({ owner, repo, state, sort, perPage }) => {
+  execute: async ({ owner, repo, state, sort, perPage }, {abortSignal}) => {
+    const fetch = scopedFetch(abortSignal);
+    const repository = await fetch('https://api.github.com/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo),{headers:ghHeaders});
+    if(!repository.ok)handleGitHubError(repository);
+    if((await repository.json()).private !== false)throw new GitHubToolError('github_not_found');
     const count = perPage ?? 10;
     const prState = state ?? "open";
 
@@ -177,7 +186,7 @@ export const getGitHubPullRequests = tool({
     const res = await fetch(url.toString(), { headers: ghHeaders });
 
     if (!res.ok) {
-      return handleGitHubError(res, `${owner}/${repo} pull requests`);
+      return handleGitHubError(res);
     }
 
     const prs = (await res.json()) as GitHubPR[];

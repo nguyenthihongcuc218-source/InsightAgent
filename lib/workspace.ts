@@ -1,7 +1,10 @@
+import {failureMessages,type FailureCode} from './agent-errors';
 import type { UIMessage } from "ai";
 import { SPEC_DATA_PART, SPEC_DATA_PART_TYPE, type SpecDataPart } from "@json-render/core";
 
-export type ResearchMessage = UIMessage<unknown, { [SPEC_DATA_PART]: SpecDataPart }>;
+export type RunProgress = {runId:string;stage:'connecting'|'model'|'tools'|'synthesizing'|'completed'|'partial'|'limited'|'failed'|'cancelled'|'timeout';step:number;maxSteps:number;elapsedMs:number;totalTokens?:number;finishReason?:string;warning?:"invalid_ui"};
+export type ResearchMessage = UIMessage<unknown, { [SPEC_DATA_PART]: SpecDataPart; run:RunProgress }>;
+export function latestRun(messages:ResearchMessage[]){const last=messages.at(-1);if(last?.role!=='assistant')return undefined;return last.parts.filter(part=>part.type==='data-run').at(-1)?.data;}
 export type ToolStep = {
   id: string;
   name: string;
@@ -51,6 +54,8 @@ export function hasInsight(message: ResearchMessage) {
 }
 
 export function displayError(error: Error) {
+  const known = error.message.match(/\[(authentication|model_not_found|rate_limit|timeout|cancelled|provider|network|github_rate_limit|github_not_found|github_network)\]/)?.[1];
+  if(known) return failureMessages[known as FailureCode];
   if (error.message.includes("Model is not configured")) return "模型尚未配置完成。请检查服务端连接配置后重试。";
   if (error.message.includes("Rate limit")) return "请求过于频繁，请稍后重试。";
   return "本次请求未能完成。请检查模型连接，或稍后重试。";

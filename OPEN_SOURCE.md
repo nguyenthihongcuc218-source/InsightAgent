@@ -23,3 +23,7 @@
 ## Phase 02 修改
 
 替换 Chat 示例页面为 InsightAgent 品牌三栏工作空间，新增独立会话、执行状态及洞察面板；保留 AI SDK 消息传输、Agent 和 json-render Catalog/Registry/Renderer。新增品牌 SVG 图标与 Open Graph 图像路由，替换上游示例分享图。依赖及服务端模型配置未更改，原许可证与署名文件保留。
+
+## Phase 03 修改
+
+继续复用 AI SDK ToolLoopAgent、工具 schema 和 json-render。通用示例提示词替换为 InsightAgent 研究指令，仅注册 GitHub 只读工具；新增配置边界、请求校验、真实生命周期、模型错误脱敏和显式真实联调脚本。其他上游工具源文件保留，许可证与署名不变。未升级依赖。

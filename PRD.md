@@ -8,7 +8,7 @@
 
 ## 界面与业务边界
 
-正式界面为左侧导航、中间对话和执行过程、右侧动态洞察。当前 Phase 01 只建立可运行的官方 Chat 示例基础，三栏界面安排在 Phase 02。
+正式界面为左侧导航、中间对话和执行过程、右侧动态洞察。Phase 01 建立可运行基础，Phase 02 已完成三栏界面，Phase 03 已接入受控 Agent 执行与真实模型联调。
 
 预期组件包括 MetricCard、BarChart、TrendChart、FeedbackTable、OpportunityCard、PriorityMatrix、EvidenceCard 和 FilterControl。它们是后续业务 Catalog，不将原示例组件视为已完成这些业务能力。
 
@@ -23,3 +23,7 @@
 InsightAgent 品牌、三栏工作区、本次页面内多会话切换、流式对话、真实工具执行记录、右侧交互洞察及版本切换已实现。移动端以页签切换对话与洞察，导航在窄屏收起。报告为空时仅显示引导，不显示模拟业务数据。
 
 会话未持久化；Skills 面板仅说明规划。GitHub Issues/MCP、反馈分析、证据关联、审核、优先级及导出仍属后续阶段。
+
+## Phase 03 交付范围
+
+使用本地 OpenAI 兼容服务真实联调。Agent 聚焦 GitHub 公开信息，支持必要澄清、只读工具往返、真实来源总结和动态 UI。提供受限的服务端执行参数，界面区分完成、部分完成、上限截断、失败、取消和超时。未实现反馈分类、机会分析 Skills 或持久化工作流。

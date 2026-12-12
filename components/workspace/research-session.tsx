@@ -7,7 +7,7 @@ import { useJsonRenderMessage } from "@json-render/react";
 import { Streamdown } from "streamdown";
 import { code } from "@streamdown/code";
 import { ArrowDown, ArrowRight, ArrowUp, GitBranch, GitCompareArrows, MessageSquare, Radar, RotateCcw, Square, Sparkles, FileSearch, Layers3 } from "lucide-react";
-import { displayError, hasInsight, toolSteps, type ResearchMessage } from "@/lib/workspace";
+import { displayError, hasInsight, toolSteps, latestRun, type ResearchMessage } from "@/lib/workspace";
 import { ExecutionPanel } from "./execution-panel";
 import { InsightPanel } from "./insight-panel";
 
@@ -83,7 +83,7 @@ export function ResearchSession({ id, active, onTitle }: { id: string; active: b
       <div className="conversation-bottom">
         {showLatest && <button className="latest-button" onClick={scrollLatest}><ArrowDown size={13} />回到最新消息</button>}
         {error && <div className="request-error" role="alert"><p>{displayError(error)}</p><button onClick={() => { setStopped(false); void regenerate().catch(() => {}); }} disabled={busy}><RotateCcw size={13} />重试请求</button></div>}
-        <ExecutionPanel steps={steps} busy={busy} stopped={stopped} failed={Boolean(error)} started={messages.length > 0} />
+        <ExecutionPanel steps={steps} busy={busy} stopped={stopped} failed={Boolean(error)} started={messages.length > 0} run={latestRun(messages)} />
         <form className="research-composer" onSubmit={(event) => { event.preventDefault(); void send(); }}>
           <label className="sr-only" htmlFor={id + "-prompt"}>研究目标</label>
           <textarea id={id + "-prompt"} ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} placeholder="输入研究目标，或粘贴 GitHub 仓库链接…" rows={3} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); } }} />
