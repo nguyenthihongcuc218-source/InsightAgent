@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {MockLanguageModelV3} from 'ai/test';
-import {createAgent,AGENT_INSTRUCTIONS,mentionsRepository,needsPullRequests} from '../lib/agent';
+import {createAgent,AGENT_INSTRUCTIONS,mentionsRepository,needsPullRequests,feedbackIntent} from '../lib/agent';
 import {readAgentConfig,completionState} from '../lib/agent-config';
 import {runAgentStream} from '../lib/agent-run';
 import {safeAgentError} from '../lib/agent-errors';
@@ -38,3 +38,12 @@ test('invalid generated UI is withheld and marked partial',async()=>{const text=
 test('tool input validation failure cannot produce successful completion',async()=>{const model=mockModel(true,'stop','无法读取仓库',{wrong:'invalid input'});const events=await collect(model);assert.ok(events.some(e=>e.type==='tool-output-error'));assert.equal(events.filter(e=>e.type==='data-run').at(-1)?.data.stage,'partial');assert.deepEqual(model.doStreamCalls[1]?.toolChoice,{type:'none'});assert.deepEqual(model.doStreamCalls[0]?.tools?.map(tool=>tool.name),['getGitHubRepo']);});
 
 test('authenticated tools do not return private repository data',async(t)=>{t.mock.method(globalThis,'fetch',async(url:string)=>Response.json(url.endsWith('/languages')?{}:{private:true,full_name:'private/repo',description:'private-content'}));const events=await collect(mockModel(true));assert.ok(events.some(e=>e.type==='tool-output-error'));assert.equal(events.filter(e=>e.type==='data-run').at(-1)?.data.stage,'partial');assert.doesNotMatch(JSON.stringify(events),/private-content/);});
+
+test('feedback intent exposes read-only collection tools and forces Issues before claims',async(t)=>{
+ t.mock.method(globalThis,'fetch',async(url:URL|string)=>Response.json(String(url).includes('/issues')?[]:{private:false}));
+ let calls=0;
+ const model=new MockLanguageModelV3({doStream:async()=>({stream:new ReadableStream({start(c){c.enqueue({type:'stream-start',warnings:[]});if(calls++===0){c.enqueue({type:'tool-call',toolCallId:'mcp',toolName:'getGitHubIssues',input:JSON.stringify({owner:'fixture',repo:'public'})});c.enqueue({type:'finish',finishReason:{unified:'tool-calls',raw:'tool_calls'},usage});}else{c.enqueue({type:'text-start',id:'t'});c.enqueue({type:'text-delta',id:'t',delta:'本页没有 Issue。'});c.enqueue({type:'text-end',id:'t'});c.enqueue({type:'finish',finishReason:{unified:'stop',raw:'stop'},usage});}c.close();}})})});
+ const events=[];for await(const event of runAgentStream(createAgent(model,config),[{role:'user',content:'采集 fixture/public 的 Issues 和评论标签'}],config,new AbortController().signal))events.push(event);
+ assert.deepEqual(model.doStreamCalls[0]?.toolChoice,{type:'tool',toolName:'getGitHubIssues'});
+ const output=events.find(e=>e.type==='tool-output-available')?.output as {transport:string;count:number};assert.ok(output);assert.equal(output.transport,'mcp');assert.equal(output.count,0);assert.equal(events.filter(e=>e.type==='data-run').at(-1)?.data.stage,'completed');assert.equal(feedbackIntent([{role:'user',content:'仓库标签'}]).labels,true);
+});

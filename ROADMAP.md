@@ -41,7 +41,7 @@
 
 ## 下一步
 
-Phase 03 模型与 Agent 流程已实现，下一阶段为 Phase 04 GitHub Issues 与只读 MCP。真实模型联调安排在 Phase 03；若提前验证，请先在提供商处重新生成密钥，仅填入本地 .env.local 并重启服务。未实施 GitHub Issues 业务采集、Skills 体系、证据关联或人工审核。
+Phase 04 公开反馈采集与只读 MCP 已实现，下一阶段为 Phase 05 反馈分析、机会识别和报告 Skills。真实模型联调安排在 Phase 03；若提前验证，请先在提供商处重新生成密钥，仅填入本地 .env.local 并重启服务。未实施 GitHub Issues 业务采集、Skills 体系、证据关联或人工审核。
 
 ## Phase 02 验证记录（2026-12-11）
 
@@ -66,3 +66,15 @@ Phase 03 模型与 Agent 流程已实现，下一阶段为 Phase 04 GitHub Issue
 最终复验：29 项单元测试覆盖配置、工具选择、输入校验失败、Token 边界、超时/取消、部分完成、日志脱敏及 UI 校验；12 项 Edge 测试覆盖配置状态、请求边界、执行面板与原工作空间回归。真实模型脚本再次通过，仓库研究仅使用概况工具，生成结果通过组件校验。构建保留既有 metadataBase 部署地址提示，未新增依赖升级。
 
 2026-12-12 最终生产页面验收：真实请求完成 3/5 轮，两个仓库概况调用均成功，约 12.3 秒，服务返回 19287 tokens；报告正常渲染，工具结果包含真实 GitHub 来源，桌面无页面异常、手机无横向溢出，健康接口 HTTP 200。该记录仅表示此次验收，不保证每次生成完全相同。
+
+## Phase 04 验证记录（2026-12-12）
+
+新增公开 Issues、评论、标签采集和官方 SDK MCP 只读适配器。支持应用内真实协议调用与外部 stdio 客户端；工具白名单无写操作，所有 GitHub 请求固定为 GET，保留现有本地模型密钥和 GitHub Token。
+
+真实联调：读取 vercel/ai 的分页样本，排除 PR 后获得 2 条 Issue；对真实 Issue #13215 读取 5 条评论，读取 5 个标签。模型随后通过 MCP 调用了 getGitHubIssues、getGitHubLabels、getGitHubIssueComments，3 轮完成，约 13.0 秒，服务返回 26810 tokens。数量仅代表该次有界样本，不代表仓库总量。日志与公开结果在忽略的 .runtime/phase04-live.json。
+
+自动化验证覆盖分页、PR 排除、去重、筛选、正文截断、公开仓库约束、错误分类、凭据隔离、MCP 握手/调用/取消/写入拒绝、stdio 外部发现和工具结果界面。后续 Skills、业务聚类、证据审核及持久化均未提前开发。
+
+最终检查：39 项单元测试、13 项 Edge 浏览器测试、类型检查、lint 和生产构建全部通过。生产页真实模型经 MCP 执行三类采集，3 轮约 14.4 秒、26543 tokens，三个工具均成功；最新 Issues 当前页排除 PR 后为空且 hasMore=true，未当作仓库无反馈；评论与标签正常展示。桌面无页面异常、手机无横向溢出，健康接口 HTTP 200。MCP 配置页握手状态 connected=true/readOnly=true。原有 metadataBase 部署地址提示仍保留。
+
+现有 .env.local 与本阶段开始时 SHA-256 一致，模型密钥和 GitHub Token 未修改。该文件、真实调用记录及截图均被 Git 忽略。

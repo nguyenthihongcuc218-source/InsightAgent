@@ -1,0 +1,6 @@
+import {tool} from 'ai';
+import {issueListSchema,commentListSchema,labelListSchema} from '../github/feedback';
+import {callGitHubMcp} from '../mcp/github-client';
+export const getGitHubIssues=tool({description:'Read public GitHub Issues via read-only MCP, excluding PRs. Supports state, labels, since(updated time), sort and bounded pagination. Read pagination/hasMore and bodyTruncated; never claim a sample is exhaustive.',inputSchema:issueListSchema,execute:(input,{abortSignal})=>callGitHubMcp('github_list_issues',input,{signal:abortSignal})});
+export const getGitHubIssueComments=tool({description:'Read actual comments of one public GitHub Issue via MCP. Requires a known issue number; rejects Pull Requests. Returns source URLs and bounded pagination.',inputSchema:commentListSchema,execute:(input,{abortSignal})=>callGitHubMcp('github_list_issue_comments',input,{signal:abortSignal})});
+export const getGitHubLabels=tool({description:'Read real label names/descriptions from a public repository via MCP. Use these before applying label filters; never invent label names.',inputSchema:labelListSchema,execute:(input,{abortSignal})=>callGitHubMcp('github_list_labels',input,{signal:abortSignal})});

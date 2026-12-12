@@ -15,7 +15,7 @@ const transport = new DefaultChatTransport({ api: "/api/generate" });
 const suggestions = [
   { icon: GitBranch, title: "了解一个开源项目", subtitle: "从公开仓库信息开始研究", prompt: "请查看 langgenius/dify 的 GitHub 仓库信息，概括项目定位与公开指标，并注明数据来源及范围。" },
   { icon: GitCompareArrows, title: "对比两个项目", subtitle: "发现项目之间的差异", prompt: "对比 langgenius/dify 与 n8n-io/n8n 的公开仓库信息，用表格展示差异，注明数据来源及范围。" },
-  { icon: FileSearch, title: "梳理研究思路", subtitle: "把模糊问题变成清晰的提纲", prompt: "帮我设计一个分析 AI 产品用户反馈的研究提纲，区分待收集的证据与分析假设，不虚构实际用户反馈。" },
+  { icon: FileSearch, title: "采集公开用户反馈", subtitle: "读取 Issues、评论与仓库标签", prompt: "请采集 vercel/ai 最近更新的 5 条公开 Issues，排除 PR，再读取其中一条 Issue 的前 5 条评论和前 10 个仓库标签。注明分页范围、截断情况和真实来源，不做虚构分类。" },
 ];
 
 function Message({ message, busy, onInsight }: { message: ResearchMessage; busy: boolean; onInsight: () => void }) {
@@ -78,7 +78,7 @@ export function ResearchSession({ id, active, onTitle }: { id: string; active: b
         stickToBottom.current = bottom;
         setShowLatest(!bottom);
       }}>
-        {!messages.length ? <div className="conversation-welcome"><div className="welcome-icon"><Radar size={26} /></div><span className="eyebrow">YOUR RESEARCH PARTNER</span><h1>从一个好问题开始。</h1><p>描述你的研究目标，<br />一起把公开信息变成清晰的判断。</p><div className="suggestions">{suggestions.map(({ icon: Icon, title, subtitle, prompt }) => <button key={title} onClick={() => { setInput(prompt); inputRef.current?.focus(); }}><span className="suggestion-icon"><Icon size={18} /></span><span><strong>{title}</strong><small>{subtitle}</small></span><ArrowUp size={15} className="suggestion-arrow" /></button>)}</div><p className="scope-note">当前支持公开仓库信息等示例工具。<br />用户反馈分析与专业 Skills 将逐步接入。</p></div> : <div className="message-list">{messages.map((message, index) => <Message key={message.id} message={message} busy={busy && index === messages.length - 1} onInsight={() => openInsight(message.id)} />)}{status === "submitted" && <div className="submitted-status" role="status"><span className="thinking-dots"><i /><i /><i /></span>正在连接研究助手…</div>}</div>}
+        {!messages.length ? <div className="conversation-welcome"><div className="welcome-icon"><Radar size={26} /></div><span className="eyebrow">YOUR RESEARCH PARTNER</span><h1>从一个好问题开始。</h1><p>描述你的研究目标，<br />一起把公开信息变成清晰的判断。</p><div className="suggestions">{suggestions.map(({ icon: Icon, title, subtitle, prompt }) => <button key={title} onClick={() => { setInput(prompt); inputRef.current?.focus(); }}><span className="suggestion-icon"><Icon size={18} /></span><span><strong>{title}</strong><small>{subtitle}</small></span><ArrowUp size={15} className="suggestion-arrow" /></button>)}</div><p className="scope-note">已支持 Issues、评论、标签的只读采集。<br />反馈分类与专业 Skills 将在后续阶段接入。</p></div> : <div className="message-list">{messages.map((message, index) => <Message key={message.id} message={message} busy={busy && index === messages.length - 1} onInsight={() => openInsight(message.id)} />)}{status === "submitted" && <div className="submitted-status" role="status"><span className="thinking-dots"><i /><i /><i /></span>正在连接研究助手…</div>}</div>}
       </div>
       <div className="conversation-bottom">
         {showLatest && <button className="latest-button" onClick={scrollLatest}><ArrowDown size={13} />回到最新消息</button>}

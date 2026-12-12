@@ -27,3 +27,7 @@
 ## Phase 03 修改
 
 继续复用 AI SDK ToolLoopAgent、工具 schema 和 json-render。通用示例提示词替换为 InsightAgent 研究指令，仅注册 GitHub 只读工具；新增配置边界、请求校验、真实生命周期、模型错误脱敏和显式真实联调脚本。其他上游工具源文件保留，许可证与署名不变。未升级依赖。
+
+## Phase 04 修改
+
+新增官方 MCP TypeScript SDK @modelcontextprotocol/client 2.5.0 与 @modelcontextprotocol/server 2.5.0（MIT），版本/Node >=20 兼容性经 npm 核对；pnpm 锁文件同步。没有升级已有 AI SDK 或 json-render。新增独立 GitHub 公开反馈采集和项目自有 MCP 适配器，复用官方 SDK 的协议、客户端、服务端和 transport，没有自造 JSON-RPC。该适配器不代表 GitHub 官方托管 MCP。

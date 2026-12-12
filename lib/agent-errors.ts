@@ -1,6 +1,6 @@
-export type FailureCode = 'authentication'|'model_not_found'|'rate_limit'|'timeout'|'cancelled'|'provider'|'network'|'github_rate_limit'|'github_not_found'|'github_network';
+export type FailureCode = 'authentication'|'model_not_found'|'rate_limit'|'timeout'|'cancelled'|'provider'|'network'|'github_rate_limit'|'github_not_found'|'github_network'|'github_authentication'|'github_not_issue'|'mcp_connection'|'mcp_tool_denied'|'mcp_call';
 export class AgentFailure extends Error {constructor(public code:FailureCode){super('['+code+'] '+failureMessages[code]);this.name='AgentFailure';}}
-export class GitHubToolError extends Error {constructor(public code:'github_rate_limit'|'github_not_found'|'github_network'){super(code);}}
+export class GitHubToolError extends Error {constructor(public code:'github_rate_limit'|'github_not_found'|'github_network'|'github_authentication'|'github_not_issue'){super(code);}}
 export function failureCode(error: unknown): FailureCode {
   if(error instanceof AgentFailure)return error.code;
   if(error instanceof GitHubToolError)return error.code;
@@ -15,6 +15,11 @@ export function failureCode(error: unknown): FailureCode {
   return 'network';
 }
 export const failureMessages: Record<FailureCode,string> = {
+  mcp_connection:'只读 MCP 连接或工具发现失败，请稍后重试。',
+  mcp_tool_denied:'该工具不在只读 MCP 白名单中。',
+  mcp_call:'只读 MCP 调用失败，请检查参数后重试。',
+  github_authentication:'GitHub Token 无效或权限不足，请检查本地配置。',
+  github_not_issue:'该编号是 Pull Request，不能作为用户 Issue 采集评论。',
   github_rate_limit:'GitHub 公共接口限流或拒绝访问，请稍后重试。',
   github_not_found:'GitHub 仓库或资源不存在，或无法公开访问。',
   github_network:'GitHub 数据请求失败，请检查连接或稍后重试。',

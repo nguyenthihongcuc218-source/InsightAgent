@@ -11,7 +11,7 @@ export function readAgentConfig(env: Record<string,string|undefined> = process.e
   return result.data;
 }
 export type AgentConfig = z.infer<typeof agentConfigSchema>;
-export const AGENT_TOOL_NAMES = ['getGitHubRepo','getGitHubPullRequests'] as const;
+export const AGENT_TOOL_NAMES = ['getGitHubRepo','getGitHubPullRequests','getGitHubIssues','getGitHubIssueComments','getGitHubLabels'] as const;
 export function completionState(reason:string, toolFailures:boolean) {
   if(reason === 'length' || reason === 'tool-calls') return 'limited' as const;
   if(reason !== 'stop') return 'failed' as const;
