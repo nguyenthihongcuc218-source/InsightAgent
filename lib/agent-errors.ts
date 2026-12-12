@@ -1,4 +1,4 @@
-export type FailureCode = 'skill_output'|'authentication'|'model_not_found'|'rate_limit'|'timeout'|'cancelled'|'provider'|'network'|'github_rate_limit'|'github_not_found'|'github_network'|'github_authentication'|'github_not_issue'|'mcp_connection'|'mcp_tool_denied'|'mcp_call';
+export type FailureCode = 'feedback_format'|'feedback_coverage'|'skill_output'|'authentication'|'model_not_found'|'rate_limit'|'timeout'|'cancelled'|'provider'|'network'|'github_rate_limit'|'github_not_found'|'github_network'|'github_authentication'|'github_not_issue'|'mcp_connection'|'mcp_tool_denied'|'mcp_call';
 export class AgentFailure extends Error {constructor(public code:FailureCode){super('['+code+'] '+failureMessages[code]);this.name='AgentFailure';}}
 export class GitHubToolError extends Error {constructor(public code:'github_rate_limit'|'github_not_found'|'github_network'|'github_authentication'|'github_not_issue'){super(code);}}
 export function failureCode(error: unknown): FailureCode {
@@ -15,6 +15,8 @@ export function failureCode(error: unknown): FailureCode {
   return 'network';
 }
 export const failureMessages: Record<FailureCode,string> = {
+  feedback_format:'反馈分析已自动重试一次，模型仍未返回符合要求的主题格式。请重试研究任务。',
+  feedback_coverage:'反馈分析已自动重试一次，证据编号仍有遗漏、重复或越界，本次未生成报告。',
   skill_output:'Skills 输出格式或证据引用无效，请重试。',
   mcp_connection:'只读 MCP 连接或工具发现失败，请稍后重试。',
   mcp_tool_denied:'该工具不在只读 MCP 白名单中。',

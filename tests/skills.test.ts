@@ -1,3 +1,4 @@
+import {AgentFailure} from "../lib/agent-errors";
 import {validateInsight} from '../lib/validated-spec';
 import {evidenceProps} from '../lib/render/insight-catalog';
 import {test} from "node:test";
@@ -14,7 +15,9 @@ const sample:Sample={repository:"fixture/repo",fetchedAt:"2026-01-01T00:00:00Z",
 const topic={title:"Fixture",category:"缺陷" as const,finding:"Fixture finding",evidence:[1,2]};
 test("feedback analysis rejects missing, duplicated and unknown evidence indices",async()=>{
   for(const evidence of [[1],[2,2],[1,3],[0,1]]) {
-    await assert.rejects(analyzeFeedback(sample,"test",async()=>({topics:[{...topic,evidence}]})),/skill_output/);
+    let calls=0;
+    await assert.rejects(analyzeFeedback(sample,"test",async()=>{calls++;return {topics:[{...topic,evidence}]};}),/feedback_(coverage|format)/);
+    assert.equal(calls,2);
   }
 });
 test("opportunities resolve only to unique existing topics and may be empty",async()=>{
@@ -54,4 +57,32 @@ test("evidence schema rejects substituted origins, issue numbers, comment anchor
     assert.equal(evidenceProps.safeParse({...props,sourceUrl}).success,false);
   }
   assert.equal(evidenceProps.safeParse({...props,repository:"fixture/.."}).success,false);
+});
+
+test("feedback repairs coverage once using the same sample and identifies missing comment",async()=>{
+  const inputs:unknown[]=[];
+  const topics=await analyzeFeedback(sample,"test", async(instructions,input)=>{
+    inputs.push(input);
+    if(inputs.length===1) return {topics:[{...topic,evidence:[1]}]};
+    assert.match(instructions,/遗漏编号 \[2\]/);
+    return {topics:[topic]};
+  });
+  assert.deepEqual(inputs[1],inputs[0]);
+  assert.deepEqual(topics,[topic]);
+});
+test("invalid JSON can recover; successful first response and provider failures never retry",async()=>{
+  let calls=0;
+  assert.deepEqual(await analyzeFeedback(sample,"test",async()=>{
+    if(++calls===1) throw new AgentFailure("skill_output");
+    return {topics:[topic]};
+  }),[topic]);
+  assert.equal(calls,2);
+  calls=0;
+  await analyzeFeedback(sample,"test",async()=>{calls++;return {topics:[topic]};});
+  assert.equal(calls,1);
+  for(const code of ["authentication","timeout","cancelled"] as const){
+    calls=0;
+    await assert.rejects(analyzeFeedback(sample,"test",async()=>{calls++;throw new AgentFailure(code);}),e=>e instanceof AgentFailure && e.code===code);
+    assert.equal(calls,1);
+  }
 });

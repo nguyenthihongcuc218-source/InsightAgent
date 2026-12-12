@@ -61,7 +61,7 @@ export function hasInsight(message: ResearchMessage) {
 }
 
 export function displayError(error: Error) {
-  const known = error.message.match(/\[(skill_output|authentication|model_not_found|rate_limit|timeout|cancelled|provider|network|github_rate_limit|github_not_found|github_network|github_authentication|github_not_issue|mcp_connection|mcp_tool_denied|mcp_call)\]/)?.[1];
+  const known = error.message.match(/\[(feedback_format|feedback_coverage|skill_output|authentication|model_not_found|rate_limit|timeout|cancelled|provider|network|github_rate_limit|github_not_found|github_network|github_authentication|github_not_issue|mcp_connection|mcp_tool_denied|mcp_call)\]/)?.[1];
   if(known) return failureMessages[known as FailureCode];
   if (error.message.includes("Model is not configured")) return "模型尚未配置完成。请检查服务端连接配置后重试。";
   if (error.message.includes("Rate limit")) return "请求过于频繁，请稍后重试。";
