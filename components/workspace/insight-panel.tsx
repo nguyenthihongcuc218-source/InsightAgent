@@ -2,18 +2,19 @@
 
 import { useJsonRenderMessage } from "@json-render/react";
 import { Layers3, FileText, Database, ArrowUpRight, ChartNoAxesCombined, Link2, Sparkles } from "lucide-react";
+import type {SavedReport} from "@/lib/saved-report";
 import { FeedbackResult } from "./feedback-result";
 import { ReviewableReport } from "./report-review";
 import { toolLabel, type ResearchMessage, type ToolStep } from "@/lib/workspace";
 
-function Artifact({ message, busy }: { message: ResearchMessage; busy: boolean }) {
+function Artifact({ message, busy, restored }: { restored?:SavedReport; message: ResearchMessage; busy: boolean }) {
   const { spec, hasSpec } = useJsonRenderMessage(message.parts);
   if (!hasSpec || !spec) return <div className="insight-placeholder" role="status">正在组织洞察内容…</div>;
-  return <div className="artifact-content"><ReviewableReport spec={spec} busy={busy} /></div>;
+  return <div className="artifact-content"><ReviewableReport spec={spec} busy={busy} initial={restored?.review} /></div>;
 }
 
-export function InsightPanel({ artifacts, steps, busy, selected, onSelect, tab, onTabChange }: {
-  artifacts: ResearchMessage[]; steps: ToolStep[]; busy: boolean;
+export function InsightPanel({ restored, artifacts, steps, busy, selected, onSelect, tab, onTabChange }: {
+  restored?:SavedReport; artifacts: ResearchMessage[]; steps: ToolStep[]; busy: boolean;
   selected: string | null; onSelect: (id: string) => void; tab: string; onTabChange: (tab: string) => void;
 }) {
 
@@ -40,7 +41,7 @@ export function InsightPanel({ artifacts, steps, busy, selected, onSelect, tab, 
           <div><ArrowUpRight size={17} /><span><strong>继续追问</strong><small>每次生成单独保留，方便切换查看</small></span></div>
         </div>
         <div className="empty-note"><span />尚未生成报告 · 不展示模拟研究结论</div>
-      </div> : artifacts.map((message) => <div key={message.id} hidden={message.id !== active}><div className="artifact-label"><span className="live-dot" />{busy && message.id === artifacts.at(-1)?.id ? "洞察正在生成" : "本次会话的生成内容"}</div><Artifact message={message} busy={busy && message.id === artifacts.at(-1)?.id} /></div>)}
+      </div> : artifacts.map((message) => <div key={message.id} hidden={message.id !== active}><div className="artifact-label"><span className="live-dot" />{busy && message.id === artifacts.at(-1)?.id ? "洞察正在生成" : "本次会话的生成内容"}</div><Artifact restored={message.id===restored?.id?restored:undefined} message={message} busy={busy && message.id === artifacts.at(-1)?.id} /></div>)}
     </div>
     <div className="insight-scroll results-view" hidden={tab !== "results"} role="tabpanel" aria-label="工具结果">
       {!results.length ? <div className="results-empty"><Database size={28} /><h3>尚无工具结果</h3><p>实际调用工具后，返回的数据会保留在这里。<br />报告中的来源链接可打开原始 Issue 和评论。</p></div> : results.map((step) => <details className="tool-result" key={step.id}><summary><Database size={15} />{toolLabel(step.name)}<span>{step.error ? "失败" : "已返回"}</span></summary><FeedbackResult output={step.output} /><pre>{step.error ?? (typeof step.output === "string" ? step.output : JSON.stringify(step.output, null, 2))}</pre></details>)}

@@ -80,3 +80,7 @@ GET /api/agent 增加 MCP 握手和发现状态，不访问 GitHub 或模型；�
 ## Phase 06 洞察组件
 
 业务 Schema 位于 lib/render/insight-catalog.ts。报告 Skill 将每个 FeedbackTheme 的 OpportunityCard 和 EvidenceCard 放入同一子树，证据 ID、链接、截断标记和计数来自 MCP 样本。通用 Agent 的 UI 校验不接收业务卡片。右侧洞察区复用现有 json-render 注册表，支持旧版报告及按主题展开证据。
+
+## Phase 08 报告存档与 Markdown
+
+右侧工作台按次保存不可变的本地版本。每条 localStorage 记录使用独立 UUID，包含版本号、保存时间、原始报告和人工审核状态。打开时重新校验组件、树结构、证据链接与机会 ID。恢复和 Markdown 导出均复用审核视图的排序规则。写入失败时保留页面编辑状态，损坏的记录不会阻塞其他版本。

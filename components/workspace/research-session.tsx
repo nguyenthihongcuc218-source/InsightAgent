@@ -11,6 +11,8 @@ import { displayError, hasInsight, toolSteps, latestRun, type ResearchMessage } 
 import { ExecutionPanel } from "./execution-panel";
 import { InsightPanel } from "./insight-panel";
 
+import type {SavedReport} from "@/lib/saved-report";
+
 const transport = new DefaultChatTransport({ api: "/api/generate" });
 const suggestions = [
   { icon: Layers3, title: "生成反馈洞察报告", subtitle: "分析真实反馈并识别机会", prompt: "分析 langgenius/dify 最近更新的 4 个公开 Issue，每个最多读取 1 条评论，生成洞察报告。" },
@@ -30,17 +32,17 @@ function Message({ message, busy, onInsight }: { message: ResearchMessage; busy:
   </article>;
 }
 
-export function ResearchSession({ id, active, onTitle }: { id: string; active: boolean; onTitle: (id: string, title: string) => void }) {
+export function ResearchSession({ id, active, onTitle, restored }: { restored?:SavedReport; id: string; active: boolean; onTitle: (id: string, title: string) => void }) {
   const [input, setInput] = useState("");
   const [stopped, setStopped] = useState(false);
-  const [mobilePanel, setMobilePanel] = useState("chat");
+  const [mobilePanel, setMobilePanel] = useState(restored?"insights":"chat");
   const [insightTab, setInsightTab] = useState("insights");
   const [selected, setSelected] = useState<string | null>(null);
   const [showLatest, setShowLatest] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const { messages, sendMessage, status, error, stop, regenerate, clearError } = useChat<ResearchMessage>({ id, transport });
+  const { messages, sendMessage, status, error, stop, regenerate, clearError } = useChat<ResearchMessage>({ id, transport, messages:restored?[{id:restored.id,role:"assistant",parts:[{type:"text",text:"已打开保存的洞察报告。"},{type:"data-spec",data:{type:"flat",spec:restored.spec}}]}]:[] });
   const busy = status === "submitted" || status === "streaming";
   const steps = toolSteps(messages);
   const artifacts = messages.filter(hasInsight);
@@ -93,6 +95,6 @@ export function ResearchSession({ id, active, onTitle }: { id: string; active: b
         <div className="composer-help"><span><Sparkles size={11} />InsightAgent</span><span>Enter 发送 · Shift + Enter 换行</span></div>
       </div>
     </section>
-    <InsightPanel artifacts={artifacts} steps={steps} busy={busy} selected={selected} onSelect={setSelected} tab={insightTab} onTabChange={setInsightTab} />
+    <InsightPanel restored={restored} artifacts={artifacts} steps={steps} busy={busy} selected={selected} onSelect={setSelected} tab={insightTab} onTabChange={setInsightTab} />
   </div>;
 }
