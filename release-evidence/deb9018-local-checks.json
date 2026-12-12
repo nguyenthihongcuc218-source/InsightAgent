@@ -1,0 +1,16 @@
+{
+  "origin": "http://127.0.0.1:3002",
+  "mode": "local",
+  "baseline": "deb9018",
+  "started": "2026-12-12T06:51:25.440Z",
+  "checks": [
+    "Live research produced at least two reviewable opportunities",
+    "Saved, reloaded, reopened and verified downloaded Markdown: 4 themes, 4 opportunities, 8 source URLs",
+    "Controlled browser stream error surfaced: feedback_coverage",
+    "Controlled browser stream error surfaced: github_rate_limit",
+    "Controlled browser stream error surfaced: timeout",
+    "Final retry reached the live service; prior saved report remained identical"
+  ],
+  "success": true,
+  "finished": "2026-12-12T06:52:04.753Z"
+}
